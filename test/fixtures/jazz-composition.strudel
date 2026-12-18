@@ -1,75 +1,100 @@
 // "비 내리는 새벽, 혼자 남은 불빛" -> Jazz
-// identity: Db dorian · modal bridge · 118 BPM
+// identity: Db dorian · modal bridge · 90 BPM
 // mood: warm, tense, dense, intricate
-// decoded: 12 symbols · 0 phrase breaks · 0% repetition · contour 3 1 3 3 1 1
-// form: hush · lift · answer · release · entry 4, return 11 (16 cycles)
+// decoded: 12 symbols · 0 phrase breaks · 0% repetition · contour 3 1 2 3 1 1
+// form: hook · groove · break · build · return · late entry · bass 3, return 13 (16 cycles)
 // variation: H0 M0 G0 A0
 
-setcpm(118/4)
+setcpm(90/4)
 
-const harmony = chord("<Dbm9 Gb9 B^7 Ab7alt>").dict("ireal")
+const inversions = ns => ns.map((_, i) => ns.slice(i).concat(ns.slice(0, i).map(x => x + 12)))
+const shapes = { ...voicingRegistry.ireal.dictionary,
+  'm9': inversions([0,2,3,7,10]),
+  '13': inversions([0,4,7,9,10]),
+  '^7': inversions([0,4,7,11]),
+  'm7': inversions([0,3,7,10]),
+  '7': inversions([0,4,7,10]),
+}
+const solo = { ...shapes,
+  'm9': inversions([0,2,3,5,7,10]),
+  '13': inversions([0,4,7,9,10]),
+  '^7': inversions([0,2,4,7,11]),
+  'm7': inversions([0,2,3,5,7,10]),
+  '7': inversions([0,2,4,7,10]),
+}
+const harmony = chord("<Dbm9 Gb13 B^7 E^7 Ebm7 Ab7 Dbm7 Dbm7 E^7 Ebm7 Ab7 Dbm7 Dbm9 Gb13 Ab7 Dbm7>").dict(shapes)
 
 // drums · pulse and backbeat
 $: stack(
-  s("<[bd ~ ~ ~ ~ ~ ~ ~ bd ~ ~ ~ ~ ~ ~ ~] [bd ~ ~ ~ ~ ~ ~ ~ bd ~ bd ~ ~ ~ ~ ~] [bd ~ ~ ~ ~ ~ ~ ~ bd ~ ~ ~ bd ~ ~ ~] [bd ~ ~ ~ ~ ~ ~ ~ bd ~ ~ ~ ~ ~ bd ~]>").velocity(0.70),
-  s("<[~ ~ ~ ~ sd ~ ~ ~ ~ ~ ~ ~ sd ~ ~ ~] [~ ~ ~ ~ sd ~ ~ ~ ~ ~ ~ ~ sd ~ ~ ~] [~ ~ ~ ~ sd ~ ~ ~ ~ ~ ~ ~ sd ~ ~ ~] [~ ~ ~ ~ sd ~ ~ ~ ~ ~ ~ ~ sd ~ sd sd]>").velocity(0.56),
-  s("<[hh ~ ~ ~ hh ~ hh ~ hh ~ hh ~ hh ~ ~ ~] [hh ~ ~ ~ hh ~ ~ ~ hh ~ hh ~ hh ~ hh ~] [hh ~ ~ ~ hh ~ ~ ~ hh ~ ~ ~ hh ~ hh ~] [hh ~ hh ~ hh ~ hh ~ hh ~ ~ ~ hh ~ ~ ~]>").velocity(sine.range(.14,.3).fast(2).early(1/8)),
-  s("<[~ ~ oh ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ oh ~] [~ ~ oh ~ ~ ~ oh ~ ~ ~ ~ ~ ~ ~ ~ ~] [~ ~ oh ~ ~ ~ ~ ~ ~ ~ oh ~ ~ ~ ~ ~] [~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ oh ~]>").velocity(.16)
+  s("<[bd ~ ~ ~ ~ ~ ~ ~ bd ~ ~ ~ ~ ~ ~ ~] [bd ~ ~ ~ ~ ~ ~ ~ bd ~ ~ ~ ~ ~ ~ ~] [bd ~ ~ ~ ~ ~ ~ ~ bd ~ ~ ~ ~ ~ ~ ~] [bd ~ ~ ~ ~ ~ bd ~ bd ~ ~ ~ ~ ~ ~ ~] [bd ~ ~ ~ ~ ~ ~ ~ bd ~ ~ ~ ~ ~ bd ~] [bd ~ ~ ~ ~ ~ ~ ~ bd ~ bd ~ ~ ~ ~ ~] [bd ~ ~ ~ ~ ~ bd ~ bd ~ ~ ~ ~ ~ ~ ~] [bd ~ ~ ~ ~ ~ ~ ~ bd ~ ~ ~ ~ ~ bd ~] [bd ~ ~ ~ ~ ~ ~ ~ bd ~ ~ ~ ~ ~ ~ ~] [bd ~ ~ ~ ~ ~ ~ ~ bd ~ ~ ~ ~ ~ ~ ~] [bd ~ ~ ~ ~ ~ ~ ~ bd ~ ~ ~ ~ ~ ~ ~] [bd ~ ~ ~ ~ ~ ~ ~ bd ~ ~ ~ ~ ~ ~ ~] [bd ~ ~ ~ ~ ~ ~ ~ bd ~ ~ ~ ~ ~ bd ~] [bd ~ ~ ~ ~ ~ ~ ~ bd ~ ~ ~ ~ ~ bd ~] [bd ~ ~ ~ ~ ~ ~ ~ bd ~ bd ~ ~ ~ ~ ~] [bd ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~]>").velocity(0.16),
+  s("<[~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~] [~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~] [~ ~ ~ ~ rim ~ ~ ~ ~ ~ ~ ~ rim ~ ~ ~] [~ ~ ~ ~ rim ~ ~ ~ ~ ~ ~ ~ rim ~ rim ~] [~ ~ ~ ~ rim ~ ~ ~ ~ ~ ~ ~ rim ~ ~ ~] [~ ~ ~ ~ rim ~ ~ ~ ~ ~ ~ ~ rim ~ ~ ~] [~ ~ ~ ~ rim ~ ~ ~ ~ ~ ~ ~ rim ~ ~ ~] [~ ~ ~ ~ rim ~ ~ ~ ~ ~ ~ ~ rim ~ rim ~] [~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~] [~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~] [~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ rim ~ ~ ~] [~ ~ ~ ~ rim ~ ~ ~ ~ ~ ~ ~ rim ~ rim ~] [~ ~ ~ ~ rim ~ ~ ~ ~ ~ ~ ~ rim ~ ~ ~] [~ ~ ~ ~ rim ~ ~ ~ ~ ~ ~ ~ rim ~ ~ ~] [~ ~ ~ ~ rim ~ ~ ~ ~ ~ ~ ~ rim ~ ~ ~] [~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~]>").velocity("[0.065 .045 .078 .06]*4"),
+  s("<[rd ~ ~ ~ rd ~ ~ ~ rd ~ ~ ~ rd ~ ~ ~] [rd ~ ~ ~ rd ~ ~ ~ rd ~ ~ ~ rd ~ ~ ~] [rd ~ ~ ~ rd ~ rd ~ rd ~ ~ ~ rd ~ rd ~] [rd ~ ~ ~ rd ~ rd ~ rd ~ ~ ~ rd ~ rd ~] [rd ~ ~ ~ rd ~ rd ~ rd ~ ~ ~ rd ~ rd ~] [rd ~ ~ ~ rd ~ rd ~ rd ~ ~ ~ rd ~ rd ~] [rd ~ ~ ~ rd ~ rd ~ rd ~ ~ ~ rd ~ rd ~] [rd ~ ~ ~ rd ~ rd ~ rd ~ ~ ~ rd ~ rd ~] [rd ~ ~ ~ rd ~ ~ ~ rd ~ ~ ~ rd ~ ~ ~] [rd ~ ~ ~ rd ~ ~ ~ rd ~ ~ ~ rd ~ ~ ~] [hh ~ hh ~ hh ~ ~ ~ hh ~ ~ ~ hh ~ ~ ~] [hh ~ ~ ~ hh ~ ~ ~ hh ~ ~ ~ ~ ~ ~ ~] [rd ~ ~ ~ rd ~ rd ~ rd ~ ~ ~ rd ~ rd ~] [rd ~ ~ ~ rd ~ rd ~ rd ~ ~ ~ rd ~ rd ~] [rd ~ ~ ~ rd ~ rd ~ rd ~ ~ ~ rd ~ rd ~] [rd ~ ~ ~ rd ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~]>").velocity(".05 .03 .066 .037 .05 .03 .06 .04"),
+  s("<[~ ~ ~ ~ hh ~ ~ ~ ~ ~ ~ ~ hh ~ ~ ~] [~ ~ ~ ~ hh ~ ~ ~ ~ ~ ~ ~ hh ~ ~ ~] [~ ~ ~ ~ hh ~ ~ ~ ~ ~ ~ ~ hh ~ ~ ~] [~ ~ ~ ~ hh ~ ~ ~ ~ ~ ~ ~ hh ~ ~ ~] [~ ~ ~ ~ hh ~ ~ ~ ~ ~ ~ ~ hh ~ ~ ~] [~ ~ ~ ~ hh ~ ~ ~ ~ ~ ~ ~ hh ~ ~ ~] [~ ~ ~ ~ hh ~ ~ ~ ~ ~ ~ ~ hh ~ ~ ~] [~ ~ ~ ~ hh ~ ~ ~ ~ ~ ~ ~ hh ~ ~ ~] [~ ~ ~ ~ hh ~ ~ ~ ~ ~ ~ ~ hh ~ ~ ~] [~ ~ ~ ~ hh ~ ~ ~ ~ ~ ~ ~ hh ~ ~ ~] [~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~] [~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~] [~ ~ ~ ~ hh ~ ~ ~ ~ ~ ~ ~ hh ~ ~ ~] [~ ~ ~ ~ hh ~ ~ ~ ~ ~ ~ ~ hh ~ ~ ~] [~ ~ ~ ~ hh ~ ~ ~ ~ ~ ~ ~ hh ~ ~ ~] [~ ~ ~ ~ hh ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~]>").velocity(.04)
 )
-.bank("RolandTR808")
-.gain(.8)
+.bank("RolandR8")
+.gain(.6)
+.lpf(5200).room(.21)
 .swing(4)
-.postgain("<0.38 0.41 0.40 0.63 0.61 0.64 0.65 0.62 0.63 0.34 0.80 0.79 0.76 0.77 0.34 0.37>")
+.postgain("<0.53 0.59 0.77 0.70 0.73 0.73 0.79 0.64 0.54 0.49 0.57 0.73 0.90 0.85 0.94 0.68>")
 .orbit(1)
-.mask("<0@3 1@6 0 1@4 0@2>")
+.mask("<0@4 1@4 0@3 1@5>")
 
 // bass · roots that follow harmony
-$: n("<[0@2 0@2 ~ 0 0@2] [0 0@2 ~ 0@2 2@2] [0@2 1@2 0@2 2@2] [0@2 2@2 0@2 0@2]>")
+$: n("<[0@7 ~] [0@7 ~] [0@4 2@3 ~] [0 1 2 4] [0@4 2@3 ~] [0 1 2 4] [0@4 2@3 ~] [0@4 2@3 ~] [0@4 2@3 ~] [0@4 2@3 ~] [0@7 ~] [0@7 ~] [0 2 3 5] [0 1 2 1] [0 1 2 4] [0@5 ~@3]>")
 .set(harmony).mode("root:g2").voicing()
-.s("gm_fretless_bass")
-.room(.25).gain(.55)
+.s("gm_acoustic_bass")
+.velocity("1 .78 .9 .81")
+.attack(.022).release(.24).lpf(620).room(.2).gain(.355)
 .swing(4)
-.postgain("<0.38 0.41 0.40 0.63 0.61 0.64 0.65 0.62 0.63 0.34 0.80 0.79 0.76 0.77 0.34 0.37>")
+.postgain("<0.53 0.59 0.77 0.70 0.73 0.73 0.79 0.64 0.54 0.49 0.57 0.73 0.90 0.85 0.94 0.68>")
 .orbit(2)
-.mask("<0@3 1@6 0 1@6>")
+.mask("<0@2 1@6 0@2 1 0 1@4>")
 
 // harmony · voice-led progression
-$: harmony.anchor("c3").voicing()
-.struct("<[~ ~ x x ~ x ~ ~] [~ x x x ~ ~ ~ ~]>")
-.s("gm_electric_piano_2")
-.every(2, early(1/8))
-.decay(.3).sustain(.4)
-.room(.3).gain(.3)
+$: harmony.anchor("e4").voicing()
+.struct("<x x [~ x@3 x@3 ~] [x@3 ~] [~ x@3 x@3 ~] [x@5 ~ ~ x] [~ x@3 x@3 ~] [x@3 ~] x x [x x] [x@2 x x ~] [x@5 ~ ~ x] [x@5 ~ ~ x] [x@5 ~ ~ x] x>")
+.s("piano")
+.velocity(".96 .74 .82 .7").pan(.42)
+.attack(.006).release(.48).lpf(2850).room(.25).gain(.285)
 .swing(4)
-.postgain("<0.38 0.41 0.40 0.63 0.61 0.64 0.65 0.62 0.63 0.34 0.80 0.79 0.76 0.77 0.34 0.37>")
+.postgain("<0.53 0.59 0.77 0.70 0.73 0.73 0.79 0.64 0.54 0.49 0.57 0.73 0.90 0.85 0.94 0.68>")
 .orbit(3)
 .mask("<1@16>")
 
 // lead · motif, answer, resolution
-$: n("<[3 ~ 1 ~ 3 3 1 ~] [3 1 3 3 1 1@2 ~] [3 ~ 1 ~ 3 3 1 ~] [3@2 1@2 1@2 ~ ~] [3 ~ 2 ~ 3 3 1 ~] [3 2 3 3 2 1@2 ~] [3 ~ 2 ~ 3 3 1 ~] [3@2 2@2 0@2 ~ ~]>").set(harmony)
-.anchor("db4").voicing()
-.s("gm_electric_piano_1")
-.decay(.25).sustain(.5)
-.room(.35).gain(.45)
+$: n("<[1@2 -1 -2@2 0 -1@2] [~ 0 1@2 2@3 ~] [2@2 0 -1@2 0 -1@2] [-1 1 2@4 ~ ~] [3@3 1 0@2 2 1] [1@3 3 4@2 ~ ~] [2@3 1 0@2 2 1] [1@3 3@3 ~ ~] [-1@4 1@3 ~] [~ ~ 1@4 ~ ~] [-1@2 1 2 3@2 1@2] [2 3 4 3@3 ~ ~] [1@2 -1 -2@2 0 -1@2] [~ 0 1@2 2@3 ~] [1@2 3 4@2 2 1@2] [-1@2 1@4 ~ ~]>").set(harmony)
+.dict(solo).anchor("e5").voicing()
+.s("piano")
+.attack(.002).release(.64).room(.24).delay(.025).delayfeedback(.12).gain(.75)
 .lpf(4087)
-.lpq(2)
+.lpq(1)
 .hpf(20)
 .shape(0)
 .crush(16)
-.delay(.12)
-.delayfeedback(.22)
+.velocity("0.88 0.75 0.79 0.74 0.84 0.77 0.76 0.73").lpenv("0.72 0.33 0.45 0.30 0.60 0.39 0.36 0.27").lpa(.002).lpd(.18).lps(0)
 .swing(4).clip(2/3)
-.postgain("<0.38 0.41 0.40 0.63 0.61 0.64 0.65 0.62 0.63 0.34 0.80 0.79 0.76 0.77 0.34 0.37>")
+.postgain("<0.53 0.59 0.77 0.70 0.73 0.73 0.79 0.64 0.54 0.49 0.57 0.73 0.90 0.85 0.94 0.68>")
 .orbit(4)
-.mask("<0@3 1@6 0@2 1@3 0 1>")
+.mask("<1@9 0 1@6>")
+
+// accent · answer in the lead gaps
+$: n("<[~ ~ ~ ~ ~ ~ ~ ~] [~ ~ ~ ~ ~ ~ ~ 0] [~ ~ ~ ~ ~ ~ ~ ~] [~ ~ ~ ~ ~ ~ 1 0] [~ ~ ~ ~ ~ ~ ~ ~] [~ ~ ~ ~ ~ ~ 0@2] [~ ~ ~ ~ ~ ~ ~ ~] [~ ~ ~ ~ ~ ~ 1@2] [~ ~ ~ ~ ~ ~ ~ 0] [~ ~ ~ ~ ~ ~ 0@2] [~ ~ ~ ~ ~ ~ ~ ~] [~ ~ ~ ~ ~ ~ 1 0] [~ ~ ~ ~ ~ ~ ~ ~] [~ ~ ~ ~ ~ ~ ~ 0] [~ ~ ~ ~ ~ ~ ~ ~] [~ ~ ~ ~ ~ ~ 1 0]>").set(harmony)
+.anchor("g5").voicing()
+.s("gm_vibraphone:1")
+.attack(.009).release(.28).pan(.61)
+.gain(.22).room(0.26)
+.swing(4).clip(2/3)
+.postgain("<0.53 0.59 0.77 0.70 0.73 0.73 0.79 0.64 0.54 0.49 0.57 0.73 0.90 0.85 0.94 0.68>")
+.orbit(5)
+.mask("<0 1 0 1 0 1 0@3 1 0 1@4 0>")
 
 // percussion · offbeat detail
-$: s("[~ perc]*4")
-.bank("RolandTR808")
-.gain(0.21)
+$: s("~ ~ rim [~ rim]")
+.bank("RolandR8")
+.gain(0.04)
 .swing(4)
-.postgain("<0.38 0.41 0.40 0.63 0.61 0.64 0.65 0.62 0.63 0.34 0.80 0.79 0.76 0.77 0.34 0.37>")
+.postgain("<0.53 0.59 0.77 0.70 0.73 0.73 0.79 0.64 0.54 0.49 0.57 0.73 0.90 0.85 0.94 0.68>")
 .orbit(1)
-.mask("<0@3 1 0 1@3 0 1@5 0@2>")
+.mask("<0@5 1 0@5 1@4 0>")
 
 // --- generated arrangement end ---

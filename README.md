@@ -12,13 +12,13 @@ text-to-strudel turns a phrase into a coherent musical interpretation and editab
 
 - EDM, Jazz, Classical, Blues, Ambient, Lo-fi, World, Random, and multi-genre Fusion modes
 - A shared `CompositionPlan` for key, harmony, phrase, bass, groove, form, sounds, and arrangement
-- Chord-aware bass and melodies derived from one voice-led `chord(...).dict("ireal")` progression
+- A shared progression with separate voicings for bass, accompaniment, and lead
 - Genre-specific harmony, including jazz ii–V–I turnarounds, classical cadences, and true 12-bar blues
 - Returning motifs with phrase-ending rests, answering phrases, genre-specific comping, and ensemble swing
 - Independently balanced drum voices with one shared mixer gain
 - Structural decoding of arbitrary text, numbers, Hangul, emoji, and opaque IDs into melodic contours and rhythm
-- Procedural melodies, four-bar drum grooves/fills, bass lines, harmonic development, and dynamic arrangements
-- 4–7 purposeful layers instead of stacking every available part
+- Bass, drums, fills, and melody that develop across the full 16 or 24 bars
+- 4–7 layers with complementary instruments, section dynamics, and individual accents
 - Focused **New melody**, **New groove**, and **New arrangement** variations, plus a full **New take**
 - Unicode- and Hangul-aware deterministic text analysis
 - Sandboxed Strudel execution separated from the parent application and API keys
@@ -69,17 +69,21 @@ AI creative mode sends the prompt directly from the browser to the selected prov
 
 ### 2. Shared harmony and voice leading
 
-`createCompositionPlan()` selects a key, harmonic profile, form, tempo, phrase, bass pattern, sounds, and arrangement. `renderCompositionPlan()` then declares one shared harmony:
+`createCompositionPlan()` sets the key, harmony, tempo, phrases, instruments, and form. For each chord quality, `renderCompositionPlan()` defines close inversions for the accompaniment (`shapes`) and a set of chord and passing tones for the melody (`solo`). Both follow one progression.
 
 ```js
-const harmony = chord("<Dm7 G7 C^7 A7>").dict("ireal")
+const harmony = chord("<Dm7 G7 C^7 A7>").dict(shapes)
 ```
 
-The bass follows its roots, the chord layer uses anchored voicings, and lead/accent phrases use `n(...).set(harmony).anchor(...).voicing()`. Putting the melodic rhythm first preserves every note attack while applying the shared harmony. Starting with `harmony.n(...)` instead can inherit the chord's slower onset structure and suppress later melody attacks.
+The bass works from the chord root. Accompaniment voicings end at or below E4. The lead uses E5 as the top of its base inversion and can reach into adjacent octaves. The lead uses `n(...).set(harmony).dict(solo).anchor("e5").voicing()` so each note gets its own attack even when the chord holds. The generated dictionaries inherit Strudel’s `ireal` entries for other chord symbols added by hand.
 
 Algorithmic output is deterministic for the same normalized text, genre, and variation state.
 
-Each take can use any of the twelve chromatic roots. Harmonic grammar preserves cadence endpoints and the 12-bar blues functions while varying supported chord extensions and four/eight-bar development. Bass downbeats remain rooted in the shared progression. Melodies stay within a compact set of chord tones, with bounded steps and a returning six-note motif rather than a five-item motif preset list.
+Each take can use any of the twelve chromatic roots. EDM, Jazz, Ambient, Lo-fi and World develop eight chords into a 16-bar progression. The middle four bars contrast with the opening, and the original pair of chords returns under the hook. Blues plays a second 12-bar chorus with an answer over IV. Classical keeps its piano and strings reference and shorter cadential progressions.
+
+The composer derives a six-point contour from the text. Outside Classical, it weighs pitch choices across an entire phrase, favoring small intervals across chord changes and chord tones on held notes and cadences. Two-bar rhythmic figures shape the call and answer. Classical uses its own note-by-note rhythm and voicing rules.
+
+Acoustic piano parts use Strudel’s stereo `piano` samples from [Salamander Grand Piano by Alexander Holm](https://github.com/felixroos/dough-samples#piano) ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)). Stronger melody notes start brighter. Release and ambience vary by genre. The player allows up to 1.8 seconds for the samples used by a generated score to load before playback.
 
 ### 3. Purposeful layers and form
 
@@ -94,11 +98,11 @@ Each take renders 4–7 roles chosen for the music: drums, bass, harmony, lead, 
 | 5 | Countermelody or arpeggiated accent |
 | 6 | Texture and air |
 
-Most arrangements use a 16-cycle intro/build/break/release form. Entry points, breaks, layer masks and dynamics are generated per take. Ambient gets slower fade/bloom forms. Blues preserves 12 harmonic bars inside a 24-cycle, two-chorus arrangement. A quiet harmonic thread remains through breaks and the loop boundary; section gains reserve headroom for polyphony and FX tails.
+Most takes introduce the hook in bars 1–2 and establish the groove by bar 8. The rhythm section drops out in bars 9–10, leaving harmony and a fragment of the melody. Bars 11–12 build to a return of the hook at bar 13. The last bar leaves space for the loop. Blues uses two 12-bar choruses, with the break at bar 13 and the return at bar 17.
 
 Melodies use eight eighth-note slots per bar, including explicit rests and sustains. The opening motif returns, later phrases develop it, and each four-bar ending leaves a beat of space. The answering voice occupies lead rests. Jazz, Blues, and Lo-fi share swing across the rhythmic parts, with shorter melodic gates to preserve those gaps; reverb and release tails can still overlap. Random and Fusion inherit the feel of their drum source.
 
-Comping follows the genre: sustained Classical and Ambient harmony, syncopated Jazz/Lo-fi/Blues chords, and rhythmic EDM/World patterns. Four-bar drum phrases preserve pulse/backbeat anchors while varying extra hits, hat density, offbeats and a bounded closing fill. Open and closed hats avoid simultaneous hits. Drum voices are stacked after individual velocity controls, so kicks, snares, and hats retain separate levels without multiplying note events. A shared gain keeps volume controls effective. Sounds are selected independently by role within the genre palette.
+Classical and Ambient sustain chords. Jazz and Lo-fi use syncopated accompaniment. Jazz pairs a walking bass with ride patterns, while EDM uses offbeat bass and opening synth filters. Each genre provides coordinated instrument combinations. Drum density and fills vary by section. Drum voices have separate velocities and a shared mixer gain.
 
 ## Variations
 
@@ -141,7 +145,7 @@ With an API key, mood buttons request an AI reinterpretation. Other sound-polish
 | Classical | Authentic, minor-lament, or deceptive cadences |
 | Blues | I7–IV7–V7 12-bar shuffle/slow-burn progression and 24-cycle form |
 | Ambient | Suspended Lydian, Dorian orbit, or spacious pentatonic movement |
-| Lo-fi | Extended seventh/ninth-chord loops with circular forms |
+| Lo-fi | Extended chords, syncopated keys, and a returning two-bar phrase |
 | World | Modal drone, open fifths, or harmonic-minor cadence with regional sounds |
 | Random | Independently combines harmonic, timbral, and groove sources |
 | Fusion | Uses the first selected genre for harmony and combines sounds/groove across selections |

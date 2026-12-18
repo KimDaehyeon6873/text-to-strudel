@@ -32,7 +32,7 @@ test('normalization is stable but character order and casing retain an identity'
 
 test('number direction, spacing and repetition affect music with the random stream held constant', () => {
   const analysis = { energy: .6, complexity: .7, space: .45, valence: .5 };
-  const phrase = (input) => context.generateChordAwarePhrase(context.createRNG('controlled'), 8, analysis, 0, 'edm', api.decodeText(input));
+  const phrase = (input) => context.generateChordAwarePhrase(context.createRNG('controlled'), 8, analysis, 0, 'edm', api.decodeText(input), 'C', api.HARMONY_PROFILES.edm[0].degrees);
   const ascending = phrase('0123456789'), descending = phrase('9876543210');
   assert.ok(ascending.motif.at(-1) > ascending.motif[0]);
   assert.ok(descending.motif.at(-1) < descending.motif[0]);

@@ -9,8 +9,47 @@ async function strudelHost(page) {
   await page.goto('/index.html');
   const frame = page.frame({ url: /strudel-host\.html/ });
   await frame.waitForFunction(() => Boolean(document.getElementById('strudelEditor')?.editor));
+  // Both sample banks register asynchronously after editor initialization.
+  await frame.waitForFunction(() => window.getSound?.('RolandTR909_bd') && window.getSound('piano')?.data.samples);
   return frame;
 }
+
+test('all instrument combinations and drum banks use registered sounds', async ({ page }) => {
+  const host = await strudelHost(page);
+  const names = new Set(['pink', 'brown']);
+  for (const [genre, config] of Object.entries(context.GENRES)) {
+    const ensembles = config.sounds ?? config.subgenres.flatMap(sub => sub.sounds);
+    for (const sounds of ensembles) {
+      for (const sound of Object.values(sounds)) names.add(sound.split(':')[0]);
+    }
+    if (!config.bank) continue;
+    const plan = api.createCompositionPlan('first round', genre, zero);
+    const hits = Object.values(plan.drums).join(' ').match(/[a-z]+/g);
+    for (const bank of config.bank) {
+      for (const hit of [...hits, 'rim']) names.add(bank + '_' + hit);
+    }
+  }
+  const missing = await host.evaluate(list => list.filter(name => !getSound(name)), [...names]);
+  expect(missing).toEqual([]);
+});
+
+test('Play starts the reference melody with decoded stereo piano samples', async ({ page }) => {
+  const host = await strudelHost(page);
+  await page.locator('[data-genre="classical"]').click();
+  await page.locator('#input').fill('고요한 호수 위로 달이 떠오른다');
+  await page.locator('#playBtn').click();
+  await expect(page.locator('.playing').first()).toBeVisible();
+  const notes = await host.evaluate(() => {
+    const {pattern} = document.getElementById('strudelEditor').editor.repl.state;
+    const {samples} = getSound('piano').data;
+    return pattern.queryArc(0, 1).filter(e => e.hasOnset() && e.value.orbit === 4).map(({value}) => {
+      const {url} = getSampleInfo(value, samples);
+      return [value.s, getLoadedBuffer(url)?.numberOfChannels];
+    });
+  });
+  expect(notes.length).toBeGreaterThan(1);
+  for (const note of notes) expect(note).toEqual(['piano', 2]);
+});
 
 test('drum dynamics preserve exactly one onset per written hit', async ({ page }) => {
   const host = await strudelHost(page);
@@ -25,7 +64,7 @@ test('drum dynamics preserve exactly one onset per written hit', async ({ page }
         editor.setCode(code);
         await editor.evaluate(false);
         if (editor.repl.state.evalError) throw new Error(String(editor.repl.state.evalError));
-        const hits = (pattern) => pattern.queryArc(0, 4).filter((event) => event.hasOnset());
+        const hits = (pattern) => pattern.queryArc(0, plan.form.length).filter((event) => event.hasOnset());
         const identity = (event) => [event.value.s, Number(event.whole.begin)];
         const actual = hits(editor.repl.state.pattern);
         const expected = Object.values(plan.drums).filter(Boolean).flatMap((pattern) => {
@@ -67,13 +106,24 @@ test('opaque inputs produce bounded audible scores across genres and successive 
           return (Number(match[3]) + 1) * 12 + {C:0,D:2,E:4,F:5,G:7,A:9,B:11}[match[1].toUpperCase()] + (match[2] === '#' ? 1 : match[2] === 'b' ? -1 : 0);
         };
         const perCycle = Array.from({length}, (_, cycle) => events.filter(event => Number(event.whole.begin) >= cycle && Number(event.whole.begin) < cycle + 1).length);
+        const instruments = new Set(events.map(({value}) => value.bank ? value.bank + '_' + value.s : value.s));
+        const pitches = orbit => tonal.filter(event => event.value.orbit === orbit).flatMap(event => event.value.note).map(midi);
         return {
           notes: tonal.flatMap(event => event.value.note).map(midi),
+          missing: [...instruments].filter(name => !getSound(name)),
+          bass: pitches(2), chords: pitches(3), lead: pitches(4),
           maxEvents: Math.max(...perCycle),
           harmonyBars: [...new Set(tonal.filter(event => event.value.orbit === 3).map(event => Math.floor(Number(event.whole.begin))))].filter(cycle => cycle >= 0),
           leadAttacks: tonal.filter(event => event.value.orbit === 4).length,
         };
       }, {code, length: plan.form.length});
+      // A pattern can contain valid note events for an unregistered,
+      // completely silent instrument. Check both the names and real pitches.
+      expect(result.missing, `${genre}/${input}: silent instruments`).toEqual([]);
+      expect(result.bass.length).toBeGreaterThan(0);
+      expect(result.bass.every(n => n >= 32 && n <= 55), `${genre}/${input}: bass register`).toBe(true);
+      expect(result.chords.every(n => n >= 53 && n <= 64), `${genre}/${input}: chord register`).toBe(true);
+      expect(result.lead.every(n => n >= 60 && n <= 79), `${genre}/${input}: lead register`).toBe(true);
       expect(result.notes.every(note => Number.isFinite(note) && note >= 12 && note <= 108), `${genre}/${input}: invalid register`).toBe(true);
       expect(result.leadAttacks, `${genre}/${input}: silent melody`).toBeGreaterThan(0);
       expect(result.maxEvents, `${genre}/${input}: excessive density`).toBeLessThan(100);
@@ -105,7 +155,7 @@ test('the runtime plays every composed melody attack and keeps the answer in its
           return [start, start + (end - start) * (event.value.clip ?? 1)];
         };
         const uniqueSpans = (events) => [...new Set(events.map((event) => JSON.stringify(span(event))))].sort();
-        const hits = (pattern) => pattern.queryArc(0, plan.harmony.phraseBars).filter((event) => event.hasOnset());
+        const hits = (pattern) => pattern.queryArc(0, plan.form.length).filter((event) => event.hasOnset());
         const events = hits(editor.repl.state.pattern);
         const lead = events.filter((event) => event.value.orbit === 4);
         const counter = events.filter((event) => event.value.orbit === 5);
@@ -118,6 +168,7 @@ test('the runtime plays every composed melody attack and keeps the answer in its
           lead: uniqueSpans(lead), expectedLead: expected(plan.phrase.lead),
           counter: uniqueSpans(counter), expectedCounter: expected(plan.phrase.counter),
           notes: lead.concat(counter).map((event) => event.value.note),
+          pitches: lead.sort((a,b) => span(a)[0] - span(b)[0]).map(event => event.value.note),
           overlaps: counter.some((answer) => lead.some((call) => {
             const [a, b] = gate(answer), [c, d] = gate(call);
             return a < d - 1e-8 && c < b - 1e-8;
@@ -126,6 +177,13 @@ test('the runtime plays every composed melody attack and keeps the answer in its
       }, { code, plan });
       expect(result.lead, `${genre}/melody ${melody}: missing lead attacks`).toEqual(result.expectedLead);
       expect(result.counter, `${genre}/melody ${melody}: missing answers`).toEqual(result.expectedCounter);
+      const composed = [...plan.phrase.lead.matchAll(/\[([^\]]+)\]/g)].flatMap(([_, bar], index) => {
+        const degree = plan.harmony.degrees[index % plan.harmony.harmonicBars];
+        const row = context.melodyChoices(plan.key, degree, plan.harmonyGenre);
+        return bar.split(' ').filter(token => token !== '~').map(token =>
+          row.find(choice => choice.index === parseInt(token, 10)).pitch);
+      });
+      expect(result.pitches, `${genre}: Strudel must play the pitches selected by the composer`).toEqual(composed);
       expect(result.overlaps, `${genre}: answer overlaps a lead note or sustain`).toBe(false);
       expect(result.notes.every((note) => Number.isFinite(note))).toBe(true);
     }

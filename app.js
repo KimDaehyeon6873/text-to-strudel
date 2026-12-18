@@ -211,165 +211,102 @@ function describeMood(a) {
   return w.join(', ') || 'balanced';
 }
 
-// ---- Genre Definitions (multiple sound options per genre) ----
+// ---- Genre definitions ----
+// Choose a whole ensemble so the solo instrument has a different attack and
+// colour from its accompaniment. Names must exist in the pinned REPL soundMap.
 var GENRES = {
   edm: {
-    label: 'EDM', tempoRange: [124, 140],
-    scales: ['minor', 'harmonic:minor', 'dorian', 'minor:pentatonic', 'lydian', 'mixolydian', 'phrygian', 'whole:tone'],
-    keys: ['A', 'E', 'D', 'C', 'F', 'Bb', 'G'],
-    octaves: { lead: 4, bass: 1, chord: 4, arp: 5 },
+    label: 'EDM', tempoRange: [112, 128], keys: ['A', 'E', 'D', 'C', 'F', 'Bb', 'G'],
+    bank: ['RolandTR909', 'RolandTR707'],
     sounds: [
-      { lead: 'sawtooth', bass: 'sine', chord: 'sawtooth', arp: 'triangle' },
-      { lead: 'square', bass: 'sawtooth', chord: 'sawtooth', arp: 'sine' },
-      { lead: 'sawtooth', bass: 'triangle', chord: 'square', arp: 'triangle' },
+      { lead: 'piano', bass: 'sawtooth', chord: 'gm_string_ensemble_2', arp: 'gm_epiano1' },
+      { lead: 'piano', bass: 'triangle', chord: 'supersaw', arp: 'gm_orchestral_harp:1' },
+      { lead: 'gm_acoustic_guitar_nylon:1', bass: 'triangle', chord: 'supersaw', arp: 'gm_epiano1' },
     ],
-    bank: ['RolandTR909', 'RolandTR808', 'CasioRZ1'],
-    drums: [
-      { k: 'bd*4', s: '~ cp ~ cp', h: 'hh*16', x: '[~ oh]*4' },
-      { k: 'bd*4', s: '~ [~ cp] ~ cp', h: 'hh*8', x: '[~ oh]*2' },
-      { k: '[bd ~ bd ~]*2', s: '~ cp ~ cp', h: 'hh*16', x: '~ ~ ~ oh' },
-      { k: 'bd [~ bd] bd [~ bd]', s: '~ cp ~ cp', h: '[~ hh]*8', x: '~ ~ [~ oh] ~' },
-    ],
-    progressions: [[0,5,3,6],[0,3,5,6],[0,6,5,3],[0,5,6,4],[0,3,6,5]],
-    layers: ['drums', 'perc', 'bass', 'lead', 'countermelody', 'chords', 'arp', 'texture'],
-    leadFx: function(rng, a, room, lpfLow, lpfHigh, filterSpeed) { return [
-      '.superimpose(x=>x.add(.09))',
-      '.lpf(sine.range('+lpfLow+','+lpfHigh+').slow('+filterSpeed+'))',
-      '.decay(.18).sustain(.35)',
-      '.delay(.25).delayfeedback(.35)',
-      '.room('+room+').gain(.38)',
+    leadFx: function(rng, a) { return [
+      '.attack(.003).release(.55).lpf(' + Math.round(3200 + a.brightness * 3200) + ')',
+      '.delay(.12).delayfeedback(.21).room(.32).gain(.78)',
     ]; },
-    bassFx: function(rng, a) { return ['.lpf('+Math.round(150+a.brightness*150)+').lpenv('+Math.round(2+a.energy*4)+').lpa(.01).lpd(.1).sustain(.3).gain(.55)']; },
-    chordFx: function(rng, a) { return ['.struct("x('+pickFrom(rng,[3,5])+',8,-1)")', '.lpf('+Math.round(2000+a.brightness*2000)+').decay(.1).sustain(0)', '.gain(.3).room(.1)']; },
+    bassFx: function() { return ['.lpf(185).lpenv(.8).lpd(.12).attack(.012).release(.085).gain(.38)']; },
+    chordFx: function() { return ['.lpf(690).lpenv("<.4 .6 .8 1 1.2 1.1 1.4 1 .1 .3 1 1.4 2 1.8 2.2 .6>").lpd(.38)', '.attack(.085).release(.34).room(.46).gain(.21)']; },
   },
   jazz: {
-    label: 'Jazz', tempoRange: [84, 148],
-    scales: ['dorian', 'mixolydian', 'lydian', 'bebop', 'melodic:minor', 'lydian:dominant', 'altered'],
-    keys: ['D', 'G', 'C', 'F', 'Bb', 'Eb', 'A'],
-    octaves: { lead: 4, bass: 2, chord: 3, arp: 0 },
+    label: 'Jazz', tempoRange: [74, 106], keys: ['D', 'G', 'C', 'F', 'Bb', 'Eb', 'A'],
+    bank: ['RolandR8', 'OberheimDMX'],
     sounds: [
-      { lead: 'gm_electric_piano_1', bass: 'gm_acoustic_bass', chord: 'gm_electric_piano_1', arp: null },
-      { lead: 'gm_vibraphone', bass: 'gm_acoustic_bass', chord: 'gm_electric_guitar_jazz', arp: null },
-      { lead: 'gm_alto_sax', bass: 'gm_acoustic_bass', chord: 'gm_electric_piano_1', arp: null },
-      { lead: 'gm_trumpet', bass: 'gm_fretless_bass', chord: 'gm_electric_piano_2', arp: null },
+      { lead: 'piano', bass: 'gm_acoustic_bass', chord: 'piano', arp: 'gm_vibraphone:1' },
+      { lead: 'piano', bass: 'gm_acoustic_bass', chord: 'gm_epiano1', arp: 'gm_acoustic_guitar_nylon:1' },
+      { lead: 'piano', bass: 'gm_acoustic_bass', chord: 'piano', arp: 'gm_electric_guitar_jazz' },
     ],
-    bank: ['RolandTR808'],
-    drums: [
-      { k: 'bd ~ [~ bd] ~', s: '~ cp ~ [~ cp]', h: 'hh*8', x: '~ ~ ~ oh' },
-      { k: 'bd [~ bd] ~ bd', s: '~ cp ~ ~', h: '[hh [~ hh]]*4', x: '[~ oh] ~ ~ ~' },
-      { k: 'bd ~ bd ~', s: '~ [~ cp] ~ cp', h: '[hh hh [~ hh] hh]*2', x: '~ ~ ~ [~ oh]' },
-    ],
-    progressions: [[1,4,0,0],[0,5,1,4],[0,3,5,4],[2,5,1,4],[0,1,2,4]],
-    layers: ['drums', 'perc', 'bass', 'lead', 'countermelody', 'chords', 'texture'],
-    leadFx: function(rng, a, room) { return ['.decay(.25).sustain(.5)', '.room(.35).gain(.45)']; },
-    bassFx: function() { return ['.room(.25).gain(.55)']; },
-    chordFx: function(rng, a) { return ['.struct("x('+pickFrom(rng,[3,5])+',8,-'+pickFrom(rng,[1,2])+')")', '.every(2, early(1/8))', '.decay(.3).sustain(.4)', '.room(.3).gain(.3)']; },
+    leadFx: function() { return ['.attack(.002).release(.64).room(.24).delay(.025).delayfeedback(.12).gain(.75)']; },
+    bassFx: function() { return ['.attack(.022).release(.24).lpf(620).room(.2).gain(.355)']; },
+    chordFx: function() { return ['.attack(.006).release(.48).lpf(2850).room(.25).gain(.285)']; },
   },
   classical: {
-    label: 'Classical', tempoRange: [62, 116],
-    scales: ['major', 'minor', 'harmonic:minor', 'melodic:minor', 'lydian', 'harmonic:major'],
-    keys: ['C', 'G', 'D', 'F', 'Bb', 'A', 'Eb'],
-    octaves: { lead: 4, bass: 2, chord: 3, arp: 5 },
+    label: 'Classical', tempoRange: [62, 112], keys: ['C', 'G', 'D', 'F', 'Bb', 'A', 'Eb'],
+    bank: null,
     sounds: [
-      { lead: 'gm_acoustic_grand_piano', bass: 'gm_acoustic_grand_piano', chord: 'gm_string_ensemble_1', arp: 'gm_acoustic_grand_piano' },
-      { lead: 'gm_violin', bass: 'gm_cello', chord: 'gm_string_ensemble_1', arp: 'gm_celesta' },
-      { lead: 'gm_flute', bass: 'gm_acoustic_grand_piano', chord: 'gm_choir_aahs', arp: 'gm_glockenspiel' },
-      { lead: 'gm_oboe', bass: 'gm_contrabass', chord: 'gm_string_ensemble_1', arp: 'gm_acoustic_grand_piano' },
+      { lead: 'piano', bass: 'gm_cello', chord: 'gm_string_ensemble_1', arp: 'gm_orchestral_harp' },
+      { lead: 'piano', bass: 'gm_cello', chord: 'gm_string_ensemble_2', arp: 'piano' },
+      { lead: 'gm_flute', bass: 'piano', chord: 'gm_string_ensemble_1', arp: 'piano' },
     ],
-    bank: null, drums: null,
-    progressions: [[0,3,4,0],[0,5,3,4],[0,3,0,4],[0,4,5,3],[0,2,4,0]],
-    layers: ['bass', 'lead', 'countermelody', 'chords', 'arp', 'texture'],
-    leadFx: function(rng, a, room) { return ['.room('+room+').gain(.5)', '.attack(.02).release(.4)']; },
-    bassFx: function(rng, a, room) { return ['.room('+room+').gain(.45)']; },
-    chordFx: function(rng, a, room) { return ['.attack(.15).release(.6)', '.room('+room+').gain(.3)']; },
+    leadFx: function() { return ['.attack(.002).release(.91).room(.35).delay(.025).delayfeedback(.1).gain(.85)']; },
+    bassFx: function() { return ['.attack(.024).release(.36).room(.28).gain(.51)']; },
+    chordFx: function() { return ['.attack(.12).release(.65).room(.42).gain(.24)']; },
   },
   blues: {
-    label: 'Blues', tempoRange: [72, 108],
-    scales: ['minor:blues', 'major:blues', 'mixolydian', 'dorian', 'minor:pentatonic'],
-    keys: ['A', 'E', 'G', 'C', 'D', 'Bb'],
-    octaves: { lead: 3, bass: 2, chord: 3, arp: 0 },
+    label: 'Blues', tempoRange: [68, 99], keys: ['A', 'E', 'G', 'C', 'D', 'Bb'],
+    bank: ['RolandR8', 'OberheimDMX'],
     sounds: [
-      { lead: 'gm_overdriven_guitar', bass: 'gm_acoustic_bass', chord: 'gm_electric_guitar_clean', arp: null },
-      { lead: 'gm_harmonica', bass: 'gm_acoustic_bass', chord: 'gm_electric_piano_1', arp: null },
-      { lead: 'gm_electric_guitar_clean', bass: 'gm_electric_bass_finger', chord: 'gm_acoustic_grand_piano', arp: null },
+      { lead: 'gm_acoustic_guitar_nylon:1', bass: 'gm_acoustic_bass', chord: 'piano', arp: 'piano' },
+      { lead: 'piano', bass: 'gm_acoustic_bass', chord: 'gm_electric_guitar_jazz:1', arp: 'gm_acoustic_guitar_nylon:1' },
+      { lead: 'piano', bass: 'gm_electric_bass_finger', chord: 'piano', arp: 'gm_electric_guitar_clean' },
     ],
-    bank: ['RolandTR808'],
-    drums: [
-      { k: 'bd [~ bd] ~ [~ bd]', s: '~ sd ~ sd', h: 'hh*8', x: '~ ~ ~ [~ oh]' },
-      { k: 'bd ~ bd ~', s: '~ sd ~ sd', h: '[hh [~ hh]]*4', x: '~ ~ ~ oh' },
-      { k: 'bd [~ bd] ~ bd', s: '~ sd ~ sd', h: 'hh*8', x: '[~ oh] ~ ~ ~' },
-    ],
-    progressions: [[0,0,3,0],[0,3,4,0],[0,3,0,4],[0,0,4,3]],
-    layers: ['drums', 'perc', 'bass', 'lead', 'countermelody', 'chords', 'texture'],
-    leadFx: function(rng, a) { return ['.room(.3).gain(.5)', '.delay(.2).delayfeedback(.2)']; },
-    bassFx: function() { return ['.room(.2).gain(.5)']; },
-    chordFx: function(rng) { return ['.struct("[~ x]*2")', '.room(.25).gain(.35)']; },
+    leadFx: function() { return ['.attack(.003).release(.6).lpf(4350).room(.27).delay(.055).delayfeedback(.16).gain(.72)']; },
+    bassFx: function() { return ['.attack(.018).release(.21).lpf(600).gain(.36)']; },
+    chordFx: function() { return ['.attack(.024).release(.34).room(.26).lpf(2200).gain(.25)']; },
   },
   ambient: {
-    label: 'Ambient', tempoRange: [50, 76],
-    scales: ['lydian', 'major:pentatonic', 'whole:tone', 'dorian', 'mixolydian', 'minor:pentatonic'],
-    keys: ['F', 'C', 'G', 'D', 'Eb', 'Ab'],
-    octaves: { lead: 4, bass: 2, chord: 3, arp: 5 },
+    label: 'Ambient', tempoRange: [56, 81], keys: ['F', 'C', 'G', 'D', 'Eb', 'Ab'],
+    bank: null,
     sounds: [
-      { lead: 'sine', bass: 'triangle', chord: 'triangle', arp: 'sine' },
-      { lead: 'gm_celesta', bass: 'sine', chord: 'gm_pad_new_age', arp: 'gm_vibraphone' },
-      { lead: 'gm_blown_bottle', bass: 'triangle', chord: 'gm_pad_halo', arp: 'gm_music_box' },
+      { lead: 'piano', bass: 'gm_cello', chord: 'gm_string_ensemble_2', arp: 'gm_orchestral_harp:1' },
+      { lead: 'piano', bass: 'gm_cello', chord: 'gm_string_ensemble_1', arp: 'piano' },
+      { lead: 'piano', bass: 'gm_string_ensemble_2', chord: 'gm_pad_warm', arp: 'gm_acoustic_guitar_nylon:1' },
     ],
-    bank: null, drums: null,
-    progressions: [[0,2,4,6],[0,3,0,5],[0,4,2,6],[0,5,3,1]],
-    layers: ['bass', 'pad', 'lead', 'arp', 'texture'],
-    leadFx: function(rng, a, room) { return ['.attack(.2).release(1)', '.delay(.5).delayfeedback(.5)', '.room('+(0.5+a.space*0.4).toFixed(2)+').gain(.3)']; },
-    bassFx: function(rng, a, room) { return ['.lpf('+Math.round(200+a.brightness*300)+').attack(.2).release(.8).gain(.3).room('+room+')']; },
-    chordFx: function(rng, a, room) { return ['.attack(.5).release(1.5)', '.lpf(sine.range('+Math.round(400+a.weight*400)+','+Math.round(1200+a.brightness*1200)+').slow(16))', '.room('+(0.5+a.space*0.4).toFixed(2)+').gain(.15)']; },
+    leadFx: function() { return ['.attack(.006).release(1.45).lpf(3150)', '.delay(.18).delayfeedback(.29).room(.55).gain(.72)']; },
+    bassFx: function() { return ['.lpf(630).attack(.36).release(1.05).room(.54).gain(.29)']; },
+    chordFx: function() { return ['.attack(.55).release(1.4).lpf(sine.range(780,2500).slow(16))', '.room(.66).gain(.21)']; },
   },
   lofi: {
-    label: 'Lo-fi', tempoRange: [68, 86],
-    scales: ['minor:pentatonic', 'dorian', 'minor', 'major:pentatonic', 'mixolydian'],
-    keys: ['C', 'D', 'G', 'F', 'A', 'Eb'],
-    octaves: { lead: 4, bass: 2, chord: 3, arp: 0 },
+    label: 'Lo-fi', tempoRange: [70, 90], keys: ['C', 'D', 'G', 'F', 'A', 'Eb'],
+    bank: ['EmuSP12', 'RolandR8'],
     sounds: [
-      { lead: 'gm_electric_piano_1', bass: 'gm_acoustic_bass', chord: 'gm_electric_piano_1', arp: null },
-      { lead: 'gm_vibraphone', bass: 'gm_acoustic_bass', chord: 'gm_electric_piano_2', arp: null },
-      { lead: 'gm_music_box', bass: 'gm_electric_bass_finger', chord: 'gm_acoustic_grand_piano', arp: null },
+      { lead: 'piano', bass: 'gm_acoustic_bass', chord: 'gm_epiano1', arp: 'gm_acoustic_guitar_nylon:1' },
+      { lead: 'piano', bass: 'gm_electric_bass_finger', chord: 'gm_string_ensemble_2', arp: 'gm_epiano1' },
+      { lead: 'gm_acoustic_guitar_nylon:1', bass: 'gm_acoustic_bass', chord: 'piano', arp: 'piano' },
     ],
-    bank: ['RolandTR808'],
-    drums: [
-      { k: 'bd ~ ~ ~', s: '~ ~ sd ~', h: 'hh*8', x: '~ ~ [~ oh] ~' },
-      { k: 'bd [~ bd] ~ ~', s: '~ ~ sd ~', h: '[~ hh]*4', x: '~ ~ ~ [~ oh]' },
-      { k: 'bd ~ ~ [~ bd]', s: '~ ~ sd ~', h: 'hh*8', x: '~ ~ ~ oh' },
-    ],
-    progressions: [[0,3,5,4],[1,4,0,5],[0,5,3,4],[0,2,3,4]],
-    layers: ['drums', 'perc', 'bass', 'lead', 'countermelody', 'chords', 'texture'],
-    leadFx: function(rng, a) { return ['.lpf('+Math.round(1500+a.brightness*2000)+')', '.decay(.2).sustain(.4)', '.room(.35).gain(.4)']; },
-    bassFx: function(rng, a) { return ['.lpf('+Math.round(150+a.brightness*150)+').decay(.1).sustain(.3).gain(.55)']; },
-    chordFx: function(rng, a) { return ['.struct("[~ x]*2")', '.lpf('+Math.round(1500+a.brightness*1500)+')', '.decay(.25).sustain(.3)', '.room(.3).gain(.3)']; },
+    leadFx: function(rng, a) { return ['.lpf(' + Math.round(1800 + a.brightness * 1550) + ').attack(.005).release(.8)', '.room(.34).delay(.09).gain(.705)']; },
+    bassFx: function() { return ['.attack(.02).lpf(360).release(.26).gain(.38)']; },
+    chordFx: function() { return ['.attack(.058).lpf(1450).release(.55).room(.35).gain(.235)']; },
   },
   world: {
-    label: 'World', tempoRange: [78, 126],
+    label: 'World', tempoRange: [76, 112], bank: ['RolandR8', 'OberheimDMX'],
     subgenres: [
-      { name: 'Flamenco', scales: ['phrygian:dominant', 'flamenco', 'phrygian'], keys: ['E', 'A', 'D', 'B'],
-        sounds: [{ lead: 'gm_acoustic_guitar_nylon', bass: 'gm_acoustic_guitar_nylon', chord: 'gm_acoustic_guitar_nylon', arp: 'gm_acoustic_guitar_nylon' }]},
-      { name: 'Japanese', scales: ['hirajoshi', 'in-sen', 'kumoijoshi'], keys: ['D', 'E', 'A', 'B'],
-        sounds: [{ lead: 'gm_koto', bass: 'gm_koto', chord: 'gm_koto', arp: 'gm_shakuhachi' }, { lead: 'gm_shakuhachi', bass: 'gm_koto', chord: 'gm_koto', arp: 'gm_koto' }]},
-      { name: 'Indian', scales: ['phrygian:dominant', 'harmonic:minor'], keys: ['C', 'D', 'G', 'A'],
-        sounds: [{ lead: 'gm_sitar', bass: 'gm_sitar', chord: 'gm_sitar', arp: 'gm_sitar' }]},
-      { name: 'Eastern European', scales: ['ukrainian:dorian', 'hungarian:minor', 'double:harmonic:major'], keys: ['D', 'E', 'A', 'G'],
-        sounds: [{ lead: 'gm_accordion', bass: 'gm_acoustic_bass', chord: 'gm_violin', arp: 'gm_accordion' }, { lead: 'gm_violin', bass: 'gm_acoustic_bass', chord: 'gm_accordion', arp: 'gm_clarinet' }]},
-      { name: 'Arabic', scales: ['double:harmonic:major', 'phrygian:dominant', 'persian'], keys: ['D', 'E', 'A', 'C'],
-        sounds: [{ lead: 'gm_oboe', bass: 'gm_acoustic_bass', chord: 'gm_oboe', arp: 'gm_oboe' }]},
+      { name: 'Flamenco', keys: ['E', 'A', 'D', 'B'],
+        sounds: [{ lead: 'gm_acoustic_guitar_nylon:1', bass: 'gm_acoustic_bass', chord: 'gm_string_ensemble_2', arp: 'gm_acoustic_guitar_nylon' }]},
+      { name: 'Japanese', keys: ['D', 'E', 'A', 'B'],
+        sounds: [{ lead: 'piano', bass: 'gm_cello', chord: 'gm_string_ensemble_1', arp: 'gm_koto' }]},
+      { name: 'Indian', keys: ['C', 'D', 'G', 'A'],
+        sounds: [{ lead: 'gm_acoustic_guitar_nylon:1', bass: 'gm_cello', chord: 'gm_string_ensemble_2', arp: 'gm_sitar' }]},
+      { name: 'Eastern European', keys: ['D', 'E', 'A', 'G'],
+        sounds: [{ lead: 'gm_acoustic_guitar_nylon:1', bass: 'gm_cello', chord: 'gm_string_ensemble_2', arp: 'piano' }]},
+      { name: 'Arabic', keys: ['D', 'E', 'A', 'C'],
+        sounds: [{ lead: 'gm_acoustic_guitar_nylon:1', bass: 'gm_cello', chord: 'gm_string_ensemble_1', arp: 'gm_dulcimer' }]},
     ],
-    octaves: { lead: 4, bass: 2, chord: 3, arp: 5 },
-    bank: ['RolandTR808'],
-    drums: [
-      { k: 'bd [~ bd] ~ bd', s: null, h: 'hh*6', x: '~ [~ rim] ~ rim' },
-      { k: 'bd ~ bd [~ bd]', s: null, h: '[hh hh [~ hh]]*2', x: '~ rim ~ [~ rim]' },
-      { k: 'bd ~ [~ bd] ~', s: null, h: '[~ hh]*4', x: 'rim ~ rim ~' },
-    ],
-    progressions: [[0,6,5,4],[0,1,4,0],[0,3,6,4],[0,5,6,0]],
-    layers: ['drums', 'perc', 'bass', 'lead', 'countermelody', 'chords', 'texture'],
-    leadFx: function(rng, a, room) { return ['.room('+room+').gain(.45)', '.delay(.25).delayfeedback(.3)']; },
-    bassFx: function(rng, a, room) { return ['.room('+room+').gain(.5)']; },
-    chordFx: function(rng, a, room) { return ['.room('+room+').gain(.3)', '.attack(.05).release(.4)']; },
+    leadFx: function() { return ['.attack(.005).release(.5).lpf(4150).room(.44).delay(.13).delayfeedback(.22).gain(.63)']; },
+    bassFx: function() { return ['.attack(.045).release(.29).lpf(890).room(.25).gain(.42)']; },
+    chordFx: function() { return ['.attack(.18).release(.64).room(.48).lpf(2500).gain(.235)']; },
   },
 };
 
@@ -409,19 +346,18 @@ function harmonyProfile(name, scale, degrees, brightness, tension, phraseBars, f
   };
 }
 
-// Use the pinned ireal dictionary's spellings: sus, o7, and 5.
-// General chord aliases such as sus2 or dim7 can silently yield no voicing.
+// Keep chord names interoperable with Strudel's ireal dictionary.
 var HARMONY_PROFILES = {
   edm: [
-    harmonyProfile('midnight lift', 'minor', [[0,'m'],[8,''],[3,''],[10,'']], .35, .55),
-    harmonyProfile('dorian ascent', 'dorian', [[0,'m7'],[5,''],[10,''],[7,'m7']], .58, .42),
-    harmonyProfile('open-sky release', 'major', [[0,''],[9,'m'],[5,''],[7,'7']], .82, .32),
-    harmonyProfile('neon tension', 'phrygian', [[0,'m'],[1,''],[10,''],[7,'o7']], .22, .82),
+    harmonyProfile('midnight lift', 'minor', [[0,'m'],[8,''],[3,''],[10,''],[0,'m'],[8,''],[5,'m7'],[10,'sus']], .35, .55),
+    harmonyProfile('dorian ascent', 'dorian', [[0,'m7'],[5,''],[10,''],[7,'m7'],[0,'m7'],[5,''],[3,''],[10,'']], .58, .42),
+    harmonyProfile('open-sky release', 'major', [[5,'^7'],[7,''],[9,'m'],[0,''],[5,''],[0,''],[9,'m7'],[7,'sus']], .82, .32),
+    harmonyProfile('neon tension', 'phrygian', [[0,'m'],[1,''],[8,''],[10,''],[0,'m'],[5,'m'],[1,''],[7,'7']], .22, .82),
   ],
   jazz: [
-    harmonyProfile('ii–V–I turnaround', 'major', [[2,'m7'],[7,'7'],[0,'^7'],[9,'7']], .68, .48),
-    harmonyProfile('minor turnaround', 'melodic:minor', [[2,'m7b5'],[7,'7alt'],[0,'m9'],[8,'^7']], .34, .72),
-    harmonyProfile('modal bridge', 'dorian', [[0,'m9'],[5,'13'],[10,'^7'],[7,'7alt']], .52, .58),
+    harmonyProfile('ii–V–I turnaround', 'major', [[2,'m7'],[7,'7'],[0,'^7'],[9,'7'],[2,'m7'],[7,'9'],[0,'^7'],[0,'6']], .68, .48),
+    harmonyProfile('minor turnaround', 'melodic:minor', [[0,'m9'],[5,'m7'],[10,'9'],[3,'^7'],[8,'^7'],[2,'m7b5'],[7,'7'],[0,'m7']], .34, .72),
+    harmonyProfile('modal bridge', 'dorian', [[0,'m7'],[5,'9'],[10,'^7'],[3,'^7'],[2,'m7'],[7,'7'],[0,'m9'],[0,'m7']], .52, .58),
   ],
   classical: [
     harmonyProfile('authentic cadence', 'major', [[0,''],[5,''],[7,'7'],[0,'']], .72, .34),
@@ -433,19 +369,19 @@ var HARMONY_PROFILES = {
     harmonyProfile('twelve-bar slow burn', 'major:blues', [[0,'7'],[0,'7'],[0,'7'],[0,'7'],[5,'9'],[5,'9'],[0,'7'],[0,'7'],[7,'9'],[5,'9'],[0,'7'],[7,'7']], .58, .5, 12, 24),
   ],
   ambient: [
-    harmonyProfile('suspended horizon', 'lydian', [[0,'^7'],[2,''],[7,'sus'],[5,'^7']], .8, .24, 8, 16),
-    harmonyProfile('slow orbit', 'dorian', [[0,'m9'],[5,'sus'],[10,'^7'],[0,'m9']], .48, .32, 8, 16),
-    harmonyProfile('distant weather', 'minor:pentatonic', [[0,'m7'],[8,'^7'],[5,'sus'],[10,'']], .3, .56, 8, 16),
+    harmonyProfile('suspended horizon', 'lydian', [[0,'^7'],[2,''],[4,'m7'],[7,'sus'],[0,'^7'],[2,''],[9,'m7'],[7,'']], .8, .24, 8, 16),
+    harmonyProfile('slow orbit', 'dorian', [[0,'m7'],[5,'sus'],[10,'^7'],[3,''],[0,'m7'],[7,'m7'],[5,'sus'],[10,'']], .48, .32, 8, 16),
+    harmonyProfile('distant weather', 'minor:pentatonic', [[0,'m7'],[8,'^7'],[5,'sus'],[10,''],[3,''],[8,''],[5,'m7'],[0,'m']], .3, .56, 8, 16),
   ],
   lofi: [
-    harmonyProfile('worn photograph', 'minor', [[0,'m9'],[8,'^7'],[3,'^7'],[5,'m7']], .38, .42),
-    harmonyProfile('sunlit tape', 'major', [[0,'^7'],[4,'m7'],[9,'m7'],[5,'^7']], .74, .28),
-    harmonyProfile('rainy window', 'dorian', [[0,'m7'],[5,'9'],[10,'^7'],[7,'m7']], .48, .46),
+    harmonyProfile('worn photograph', 'minor', [[0,'m7'],[8,'^7'],[3,'^7'],[10,''],[5,'m7'],[10,'7'],[3,'^7'],[7,'7']], .38, .42),
+    harmonyProfile('sunlit tape', 'major', [[5,'^7'],[7,'7'],[4,'m7'],[9,'m7'],[2,'m7'],[7,'9'],[0,'^7'],[0,'6']], .74, .28),
+    harmonyProfile('rainy window', 'dorian', [[0,'m7'],[5,'9'],[10,'^7'],[3,'^7'],[0,'m7'],[5,'7'],[10,'^7'],[7,'m7']], .48, .46),
   ],
   world: [
-    harmonyProfile('modal drone', 'phrygian:dominant', [[0,'5'],[0,'5'],[1,''],[0,'5']], .48, .66),
-    harmonyProfile('open fifths', 'hirajoshi', [[0,'5'],[0,'5'],[5,'5'],[0,'5']], .6, .32),
-    harmonyProfile('caravan cadence', 'harmonic:minor', [[0,'m'],[1,''],[7,'7'],[0,'m']], .34, .7),
+    harmonyProfile('modal drone', 'phrygian:dominant', [[0,'5'],[1,''],[5,'m'],[0,''],[8,''],[5,'m'],[1,''],[0,'']], .48, .66),
+    harmonyProfile('open fifths', 'hirajoshi', [[0,'5'],[0,'m'],[5,'5'],[0,'5'],[8,''],[5,'m'],[7,'sus'],[0,'5']], .6, .32),
+    harmonyProfile('caravan cadence', 'harmonic:minor', [[0,'m'],[10,''],[8,''],[7,'7'],[0,'m'],[5,'m'],[7,'7'],[0,'m']], .34, .7),
   ],
 };
 
@@ -458,56 +394,111 @@ var SCALE_HARMONY_TEMPLATES = {
   'minor:pentatonic': [[0,'m7'],[10,''],[5,''],[0,'m7']],
 };
 
-var FORMS_16 = [
-  {
-    name: 'intro · A · break · peak · release', length: 16,
-    masks: {
-      drums: '<0@2 1@6 0@2 1@4 0@2>', bass: '<0@2 1@12 0@2>', harmony: '<1@8 0@2 1@4 0@2>',
-      lead: '<0@2 1@6 0@2 1@4 0@2>', accent: '<0@6 1@2 0@4 1@2 0@2>', texture: '<1@2 0@6 1@2 0@4 1@2>',
-    },
-  },
-  {
-    name: 'hush · lift · answer · release', length: 16,
-    masks: {
-      drums: '<0@2 1@4 0@2 1@6 0@2>', bass: '<0@2 1@6 0@2 1@4 0@2>', harmony: '<1@6 0@2 1@6 0@2>',
-      lead: '<0@4 1@4 0@2 1@4 0@2>', accent: '<0@2 1@2 0@6 1@4 0@2>', texture: '<1@4 0@4 1@4 0@4>',
-    },
-  },
-];
+// One cycle is one bar. Blues follows the same arc over two 12-bar choruses.
+function sectionsFor(length) {
+  var half = length / 2;
+  return Array.from({ length: length }, function(_, bar) {
+    if (bar < 2) return 'opening';
+    if (bar < half) return 'groove';
+    if (bar < half + 2) return 'break';
+    if (bar < half + 4) return 'build';
+    if (bar === length - 1) return 'tag';
+    return 'peak';
+  });
+}
 
-var FORMS_AMBIENT = [
-  {
-    name: 'fade · bloom · drift · dissolve', length: 16,
-    masks: {
-      drums: '<0@16>', bass: '<1@6 0@2 1@6 0@2>', harmony: '<1@7 0@1 1@6 0@2>',
-      lead: '<0@2 1@6 0@2 1@4 0@2>', accent: '<0@5 1@3 0@4 1@2 0@2>', texture: '<1@4 0@2 1@8 0@2>',
-    },
-  },
-  {
-    name: 'stillness · current · clearing', length: 16,
-    masks: {
-      drums: '<0@16>', bass: '<0@2 1@5 0@1 1@6 0@2>', harmony: '<1@6 0@2 1@6 0@2>',
-      lead: '<0@4 1@4 0@2 1@4 0@2>', accent: '<0@6 1@2 0@4 1@2 0@2>', texture: '<1@6 0@2 1@6 0@2>',
-    },
-  },
-];
+function chooseForm(genreName, sections, rng, variationIndex, decoded) {
+  var length = sections.length;
+  var half = length / 2;
+  var early = (hashText(decoded.fingerprint + genreName) + variationIndex) % 2 === 0;
+  var drumEntry = (early ? 1 : 3) + Math.floor(rng() * 2);
+  var bassEntry = Math.floor(rng() * 3);
+  if (genreName === 'ambient') bassEntry = 0;
+  var pickup = half + 2 + Math.floor(rng() * 2);
+  var masks = { drums: [], bass: [], harmony: [], lead: [], accent: [], percussion: [], texture: [] };
+  var dynamics = [];
+  sections.forEach(function(section, bar) {
+    var beat = bar % 4;
+    var open = section === 'opening', quiet = section === 'break', tag = section === 'tag';
+    var build = section === 'build', peak = section === 'peak';
+    var cell = decoded.cells[bar % 16];
+    var drums = bar >= drumEntry && !quiet && (!build || bar >= pickup);
+    var bass = bar >= bassEntry && !quiet && (!build || bar === half + 2);
+    // Always hear the hook and its return. Leave occasional whole bars
+    // for the answering instrument, particularly on punctuation.
+    var solo = (beat === 1 || beat === 3) && rng() < .17 + cell.rest * .34;
+    var lead = quiet ? bar === half : genreName !== 'classical' || !solo || tag || peak;
+    var accent = peak || solo || (bar > 0 && !tag && rng() < (beat % 2 ? .65 : .26));
+    masks.drums.push(Number(drums));
+    masks.bass.push(Number(bass));
+    masks.harmony.push(1);
+    masks.lead.push(Number(lead));
+    if (genreName !== 'classical') {
+      var moving = ['ambient','world','lofi','edm'].includes(genreName);
+      accent = peak || (quiet && beat === 1) || (bar > 0 && !tag && accent && (moving || beat % 2 === 1 || build));
+      if (moving && (bar === 1 || (bar >= 4 && bar <= 6) || build)) accent = true;
+    }
+    masks.accent.push(Number(accent));
+    masks.percussion.push(Number(drums && accent && !tag));
+    masks.texture.push(Number(genreName === 'edm' ? build && beat === 3 : open || quiet || tag));
+    var level = open ? [.56,.61][beat] : quiet ? [.46,.4][beat]
+      : build ? [.56,.71][beat - 2] : peak ? [.91,.85,.94,.82][beat]
+      : tag ? .57 : [.73,.69,.77,.66][beat];
+    if (genreName !== 'classical') {
+      if (quiet) level = beat === 0 ? .54 : .49;
+      if (tag) level = .67;
+    }
+    dynamics.push((level + (cell.attack - .5) * .05 + (rng() - .5) * .045).toFixed(2));
+  });
+  var renderedMasks = {};
+  Object.keys(masks).forEach(function(role) { renderedMasks[role] = maskFromSteps(masks[role]); });
+  var form = genreName === 'ambient' || genreName === 'classical'
+    ? 'theme · development · stillness · reprise' : 'hook · groove · break · build · return';
+  return {
+    name: form + ' · ' + (early ? 'early' : 'late') + ' entry · bass ' + (bassEntry + 1) + ', return ' + (half + 5),
+    length: length, sections: sections, masks: renderedMasks, dynamics: '<' + dynamics.join(' ') + '>',
+  };
+}
 
-var FORMS_BLUES = [
-  {
-    name: 'count-in · chorus A · chorus B · tag', length: 24,
-    masks: {
-      drums: '<0@1 1@10 0@1 1@11 0@1>', bass: '<0@1 1@10 0@1 1@11 0@1>', harmony: '<1@11 0@1 1@11 0@1>',
-      lead: '<0@2 1@8 0@3 1@9 0@2>', accent: '<0@5 1@4 0@8 1@4 0@3>', texture: '<0@12 1@10 0@2>',
-    },
-  },
-  {
-    name: 'riff · vocal space · solo · turnaround', length: 24,
-    masks: {
-      drums: '<1@11 0@1 1@11 0@1>', bass: '<1@11 0@1 1@11 0@1>', harmony: '<1@10 0@2 1@10 0@2>',
-      lead: '<0@1 1@7 0@4 0@2 1@8 0@2>', accent: '<0@8 1@3 0@5 1@5 0@3>', texture: '<0@12 1@8 0@4>',
-    },
-  },
-];
+// The first column is a close-position voicing with the root first for
+// mode("root"). The second adds passing tones for the melodic line.
+var CHORD_TONES = {
+  '':    [[0,4,7],      [0,2,4,7,9]],
+  m:     [[0,3,7],      [0,3,5,7,10]],
+  '7':   [[0,4,7,10],   [0,2,4,7,10]],
+  m7:    [[0,3,7,10],   [0,3,5,7,10]],
+  '^7':  [[0,4,7,11],   [0,2,4,7,11]],
+  '6':   [[0,4,7,9],    [0,2,4,7,9]],
+  m9:    [[0,2,3,7,10], [0,2,3,7,10]],
+  '9':   [[0,2,4,7,10], [0,2,4,7,10]],
+  '13':  [[0,4,7,9,10], [0,4,7,9,10]],
+  '7alt':[[0,4,8,10],   [0,3,4,8,10]],
+  m7b5:  [[0,3,6,10],   [0,3,5,6,10]],
+  o7:    [[0,3,6,9],    [0,3,5,6,9]],
+  sus:   [[0,5,7],      [0,2,5,7,10]],
+  '5':   [[0,7],        [0,2,5,7,10]],
+};
+
+function soloTones(quality, genre) {
+  if (genre === 'blues' && ['7','9'].includes(quality)) return [0,2,3,4,7,9,10];
+  if (genre !== 'classical' && ['m', 'm7', 'm9'].includes(quality)) return [0,2,3,5,7,10];
+  return CHORD_TONES[quality][1];
+}
+
+function renderVoicings(plan) {
+  var qualities = Array.from(new Set(plan.harmony.degrees.map(function(spec) { return spec[1]; })));
+  var rows = ['const inversions = ns => ns.map((_, i) => ns.slice(i).concat(ns.slice(0, i).map(x => x + 12)))'];
+  ['shapes', 'solo'].forEach(function(name, column) {
+    // Keep other chord symbols playable if the user edits the progression.
+    rows.push('const ' + name + ' = { ...' + (column ? 'shapes' : 'voicingRegistry.ireal.dictionary') + ',');
+    qualities.forEach(function(quality) {
+      var tones = column ? soloTones(quality, plan.harmonyGenre) : CHORD_TONES[quality][0];
+      rows.push("  '" + quality + "': inversions([" + tones.join(',') + ']),');
+    });
+    rows.push('}');
+  });
+  return rows.join('\n');
+}
 
 var BASE_GENRE_NAMES = ['edm', 'jazz', 'classical', 'blues', 'ambient', 'lofi', 'world'];
 
@@ -523,13 +514,10 @@ function buildRandomGenre(rng) {
     label: 'Random (' + scaleGenre.label + ' harmony + ' + soundGenre.label + ' color + ' + grooveGenre.label + ' groove)',
     tempoRange: scaleGenre.tempoRange,
     keys: scaleGenre.keys || ['C', 'D', 'E', 'F', 'G', 'A'],
-    octaves: soundGenre.octaves,
     sounds: soundPool,
-    bank: grooveGenre.bank || scaleGenre.bank || ['RolandTR808'],
-    drums: grooveGenre.drums || scaleGenre.drums,
-    layers: ['drums', 'perc', 'bass', 'lead', 'countermelody', 'chords', 'arp', 'texture'],
+    bank: grooveGenre.bank || scaleGenre.bank,
     harmonyGenre: scaleGenreName,
-    grooveGenre: grooveGenre.drums ? grooveGenreName : scaleGenreName,
+    grooveGenre: grooveGenre.bank ? grooveGenreName : scaleGenreName,
   };
 }
 
@@ -545,13 +533,11 @@ function buildFusionGenre(rng, genreNames) {
   var tempoLow = 0;
   var tempoHigh = 0;
   var bank = null;
-  var drums = null;
   var soundPools = [];
   genres.forEach(function(genre) {
     tempoLow += genre.tempoRange[0];
     tempoHigh += genre.tempoRange[1];
     if (!bank && genre.bank) bank = genre.bank;
-    if (!drums && genre.drums) drums = genre.drums;
     soundPools.push(genre.sounds || (genre.subgenres ? pickFrom(rng, genre.subgenres).sounds : GENRES.edm.sounds));
   });
   function sampleSound(pool) { return Array.isArray(pool) ? pickFrom(rng, pool) : pool; }
@@ -560,18 +546,15 @@ function buildFusionGenre(rng, genreNames) {
     label: 'Fusion (' + validNames.map(function(name) { return GENRES[name].label; }).join(' × ') + ')',
     tempoRange: [Math.round(tempoLow / genres.length), Math.round(tempoHigh / genres.length)],
     keys: GENRES[validNames[0]].keys || ['C', 'D', 'E', 'F', 'G', 'A'],
-    octaves: pickFrom(rng, genres).octaves,
     sounds: [{
       lead: sampled[0].lead || 'triangle',
       bass: sampled[Math.min(1, sampled.length - 1)].bass || 'sine',
-      chord: sampled[sampled.length - 1].chord || 'gm_electric_piano_1',
+      chord: sampled[sampled.length - 1].chord || 'gm_epiano1',
       arp: sampled[0].arp || sampled[sampled.length - 1].lead || 'sine',
     }],
-    bank: bank || ['RolandTR808'],
-    drums: drums,
-    layers: ['drums', 'perc', 'bass', 'lead', 'countermelody', 'chords', 'arp', 'texture'],
+    bank: bank,
     harmonyGenre: validNames[0],
-    grooveGenre: validNames.find(function(name) { return Boolean(GENRES[name].drums); }) || validNames[0],
+    grooveGenre: validNames.find(function(name) { return Boolean(GENRES[name].bank); }) || validNames[0],
   };
 }
 
@@ -605,28 +588,7 @@ function buildGenericHarmonyDegrees(scale, harmonicBars) {
 
 function makeBar(notes) { return '[' + notes.join(' ') + ']'; }
 
-// Eight eighth-note slots per bar. Integers address the motif; '_' sustains
-// the preceding note. Explicit rests leave room for the answering voice.
-var MELODY_RHYTHMS = {
-  edm: [[0,'_',1,2,1,'_',3,'~'], [0,1,'~',2,3,'~','~','~']],
-  jazz: [['~',0,1,'_',2,3,'~','~'], [0,'_',1,2,'~',3,'~','~']],
-  classical: [[0,'_',1,'_',2,'_',3,'_'], [0,'_',2,1,3,'_','~','~']],
-  blues: [[0,'_',0,1,2,'_','~','~'], ['~',0,1,'_',2,'~','~','~']],
-  ambient: [[0,'_','_','_','~','~',2,'_'], ['~','~',1,'_','_','_','~','~']],
-  lofi: [['~',0,'_',1,2,'_','~','~'], [0,'_','~',1,2,'~','~','~']],
-  world: [[0,'_',1,2,'_',3,'~','~'], [0,1,2,'_',3,'~','~','~']],
-};
-
-var CHORD_RHYTHMS = {
-  edm: ['x(3,8,-1)', 'x(4,8,-1)', 'x(5,8,-1)'],
-  jazz: ['<[[~ x] ~ x ~] [~ x ~ [~ x]]>', '<[x ~ [~ x] ~] [~ x ~ x]>'],
-  classical: ['x', '[x@3 x]'],
-  blues: ['[~ x]*2', '[x ~ x [~ x]]'],
-  ambient: ['x'],
-  lofi: ['[~ x]*2', '<[x ~ ~ x] [~ x ~ ~]>'],
-  world: ['x(3,8)', 'x(5,8)'],
-};
-
+// Each bar has eight slots. An underscore sustains the preceding attack.
 function renderPhraseSlots(slots) {
   var events = [];
   slots.forEach(function(value) {
@@ -648,25 +610,25 @@ function selectSteps(rng, count, weights, required) {
   return selected.sort(function(a, b) { return a - b; });
 }
 
-function createMelodyRhythm(rng, analysis, genreName, decoded, answer) {
-  var priors = (MELODY_RHYTHMS[genreName] || MELODY_RHYTHMS.edm)[answer ? 1 : 0];
-  var count = genreName === 'ambient' ? 1 + Math.round(analysis.energy * 2)
-    : 2 + Math.round(analysis.energy * 2 + analysis.complexity * 1.4 - decoded.repetition);
-  count = Math.max(2, Math.min(6, count));
-  var first = (genreName === 'jazz' || genreName === 'lofi') && rng() < .4 ? 1 : 0;
+// Classical uses a freer rhythm with a held answer. Keep the original
+// piano phrase and its seeded timings independent of the other genres.
+function classicalRhythm(rng, analysis, decoded, answer) {
+  var priors = answer ? [0,'_',2,1,3,'_','~','~'] : [0,'_',1,'_',2,'_',3,'_'];
+  var count = 2 + Math.round(analysis.energy * 1.7 + analysis.complexity * 1.35 - decoded.repetition);
+  count = Math.max(2, Math.min(5, count - (answer ? 1 : 0)));
   var weights = priors.map(function(value, step) {
-    if (step < first || step === 7) return 0;
+    if (step >= (answer ? 6 : 7)) return 0;
     var cell = decoded.cells[(step + (answer ? 8 : 0)) % 16];
     if (cell.rest === 1) return 0;
-    return Math.max(.05, .1 + (typeof value === 'number' ? .3 : 0) + (step % 2 === 0 ? .25 : analysis.complexity * .2) + cell.attack * .3 - cell.rest * .35);
+    return Math.max(.05, .1 + (typeof value === 'number' ? .62 : 0) + (step % 2 === 0 ? .25 : analysis.complexity * .2) + cell.attack * .3 - cell.rest * .35);
   });
-  var onsets = selectSteps(rng, count, weights, [first]);
+  var onsets = selectSteps(rng, count, weights, [0]);
   var rhythm = Array(8).fill('~');
   onsets.forEach(function(step, index) {
     rhythm[step] = index;
     var gap = (onsets[index + 1] === undefined ? 7 : onsets[index + 1]) - step;
-    var sustain = genreName === 'ambient' || decoded.cells[step].repeat > .5 || rng() < .35 + analysis.space * .4;
-    var duration = sustain ? Math.min(gap, genreName === 'ambient' ? 4 : 2) : 1;
+    var sustain = decoded.cells[step].repeat > .5 || rng() < .58 + (analysis.space || 0) * .4;
+    var duration = sustain ? Math.min(gap, 2) : 1;
     for (var held = 1; held < duration; held++) {
       if (decoded.cells[(step + held + (answer ? 8 : 0)) % 16].rest >= .5) break;
       rhythm[step + held] = '_';
@@ -675,7 +637,223 @@ function createMelodyRhythm(rng, analysis, genreName, decoded, answer) {
   return rhythm;
 }
 
-function generateChordAwarePhrase(rng, phraseBars, analysis, variationIndex, genreName, decoded) {
+// Strudel rotates each row of pitches into the octave ending on E5.
+// Inspect the actual intervals in that order when choosing a landing.
+function resolveClassicalBar(slots, key, degree, cadence) {
+  var row = melodyChoices(key, degree, 'classical').filter(function(note) {
+    return note.pitch >= 65 && note.pitch <= 76;
+  });
+  var lastAttack = slots.length - 1;
+  while (lastAttack >= 0 && typeof slots[lastAttack] !== 'number') lastAttack--;
+  var previous = -1;
+  return slots.map(function(value, step) {
+    if (typeof value !== 'number') return value;
+    var landing = cadence && step === lastAttack;
+    var best = value, cost = Infinity;
+    row.forEach(function(note, index) {
+      var stable = note.chord;
+      if (landing && (!stable || ![0,3,4,7].includes(note.tone))) return;
+      var distance = previous < 0 ? 0 : Math.abs(row[previous].pitch - note.pitch);
+      var score = Math.abs(value - index) + Math.max(0, distance - 5) * .9;
+      if (!stable && (step === 0 || slots[step + 1] === '_')) score += 1.4;
+      if (landing && note.tone === 0) score -= .8;
+      if (landing && previous === index) score += 2.5;
+      if (score < cost) { best = index; cost = score; }
+    });
+    previous = best;
+    return best;
+  });
+}
+
+// Two-bar figures, measured in eighths. A negative length is a rest.
+// The same rhythm can support a new line over the next pair of chords.
+var FIGURES = {
+  edm: [
+    [[3,1,2,2],[3,1,3,-1]], [[2,1,1,3,1],[2,3,1,2]], [[2,2,3,1],[2,1,1,3,-1]],
+  ],
+  jazz: [
+    [[-1,2,1,3,1],[2,1,1,3,-1]], [[3,1,2,1,1],[3,1,2,-2]], [[2,1,2,1,2],[-1,1,2,3,-1]],
+  ],
+  blues: [
+    [[-1,1,1,1,3,-1],[2,1,1,2,-2]], [[2,1,1,3,1],[3,1,2,-2]], [[-1,2,1,2,2],[2,1,1,3,-1]],
+  ],
+  lofi: [
+    [[2,1,2,3],[-1,1,2,3,-1]], [[3,1,3,1],[2,1,1,3,-1]], [[-1,2,1,3,1],[3,1,2,-2]],
+  ],
+  ambient: [
+    [[3,1,4],[4,2,-2]], [[4,2,2],[3,1,3,-1]], [[2,4,2],[5,1,2]],
+  ],
+  world: [
+    [[3,1,2,2],[3,1,1,1,2]], [[2,1,1,3,1],[3,1,3,-1]], [[3,2,1,2],[2,1,1,2,2]],
+  ],
+};
+
+// Translate the indices that Strudel will play to actual semitones. The
+// solo row starts on or above F4 after the E5 inversion. Adjacent octaves
+// allow a melody to cross that boundary without leaping back an octave.
+function melodyChoices(key, degree, genreName) {
+  var quality = degree[1], root = NOTE_INDEX[key] + degree[0];
+  var row = soloTones(quality, genreName).map(function(tone) {
+    return { tone: tone, pitch: 65 + (root + tone + 7) % 12 };
+  }).sort(function(a, b) { return a.pitch - b.pitch; });
+  var choices = [];
+  [-1, 0, 1].forEach(function(octave) {
+    row.forEach(function(item, index) {
+      var pitch = item.pitch + 12 * octave;
+      if (pitch < 60 || pitch > 79) return;
+      choices.push({
+        pitch: pitch, index: index + octave * row.length, tone: item.tone,
+        chord: CHORD_TONES[quality][0].includes(item.tone),
+      });
+    });
+  });
+  return choices;
+}
+
+// Find the least costly path through the whole line. A held note should
+// belong to its chord, a pickup can use a passing tone, and the previous
+// bar's last pitch matters just as much as notes inside the current bar.
+function voiceMelody(events) {
+  var paths = [];
+  events.forEach(function(event, i) {
+    var previous = paths;
+    paths = event.choices.map(function(note) {
+      var local = Math.abs(note.pitch - event.target) * .55;
+      if (!note.chord) local += event.strong ? 4.5 : .4;
+      if (event.cadence && !(note.chord && [0,3,4,7].includes(note.tone))) local += 20;
+      if (event.cadence && !note.tone) local -= 1.1;
+      var cost = Infinity, parent;
+      previous.forEach(function(path) {
+        var step = note.pitch - path.pitch, distance = Math.abs(step);
+        var change = event.target - events[i - 1].target;
+        var penalty = distance * .1 + Math.max(0, distance - 5) * 1.9;
+        if (!distance) penalty += event.repeat ? 0 : 2.8;
+        if (change * step < 0) penalty += Math.min(2.2, Math.abs(change) * .7);
+        if (path.parent && path.parent.pitch === note.pitch) penalty += .7;
+        if (event.breath) penalty *= .38;
+        if (path.cost + penalty < cost) { cost = path.cost + penalty; parent = path; }
+      });
+      return { cost: local + (parent ? cost : 0), pitch: note.pitch, index: note.index, parent: parent };
+    });
+  });
+  var best = paths.reduce(function(a, b) { return a.cost < b.cost ? a : b; });
+  for (var i = events.length - 1; i >= 0; i--) {
+    events[i].slots[events[i].step] = best.index;
+    best = best.parent;
+  }
+}
+
+function composeTune(rng, motif, decoded, genre, key, degrees, sections, variation, analysis) {
+  var figures = FIGURES[genre];
+  var style = (Math.floor(rng() * figures.length) + variation) % figures.length;
+  var figure = figures[style];
+  if (analysis.complexity + analysis.energy - decoded.repetition < 1) {
+    figure = [[3,2,3], [4,2,-2]];
+  }
+  var second = figures[(style + (rng() < .5 ? 1 : 2)) % figures.length];
+  var slow = genre === 'ambient';
+  var direction = motif[0] > 1 ? -1 : 1;
+  var start = 65 + motif[0] * 2 + Math.round((decoded.cells[7].pitch - .5) * 4);
+  var lift = 3 + Math.round(decoded.cells[3].attack * 3);
+  if (decoded.cells[2].rest) lift = Math.max(2, lift - 1);
+  var arch = [start, start + direction * 2, start + direction * lift, start + direction * (lift - 2), start + direction * 2];
+  var call = arch.map(function(target, i) { return target + Math.round((motif[i] - motif[0]) * .85); });
+  var answer = [call[4], start, start - direction * 2, start - direction * 4, start];
+  var crest = Math.min(77, Math.max.apply(null, call) + 3);
+  // On a new melody, rotate through the text to vary the middle phrase
+  // independently of the opening. Keep the long rests in the breakdown.
+  var turn = decoded.cells[(variation + 8) % decoded.cells.length];
+  var turnPitch = start + Math.round((turn.pitch - .5) * 6) + motif[5] - motif[0];
+  var leadBars = [], replies = [], arps = [], events = [];
+  sections.forEach(function(section, bar) {
+    var beat = bar % 4, cell = decoded.cells[bar % 16];
+    var refrain = bar === sections.length / 2 + 4;
+    var rhythm = (bar >= 4 && bar < sections.length / 2 && genre !== 'blues' ? second : figure)[beat % 2];
+    var shape = beat % 2 === 0 ? call : answer;
+    var offset = 0;
+    if (bar >= 4 && bar < sections.length / 2) {
+      offset = genre === 'blues' ? (bar < 8 ? 2 : -2) : Math.round(2 + cell.pitch * 3) * (start > 69 ? -1 : 1);
+    }
+    if (section === 'peak' && !refrain) offset = 2;
+    if (beat === 3) {
+      rhythm = slow ? [6,-2] : bar === sections.length - 1 ? [2,4,-2] : pickFrom(rng, [[1,1,4,-2],[3,3,-2],[2,1,3,-2]]);
+      shape = [call[1], start - direction * 2, start - direction * 3];
+    }
+    if (section === 'peak' && beat === 2) {
+      shape = [crest - 2, crest, crest + 1, crest - 1, crest - 4];
+      offset = 0;
+    }
+    if (section === 'break') {
+      rhythm = beat === 0 ? [4,3,-1] : [-2,4,-2];
+      shape = [start - 3, start];
+      if (variation && beat === 0) {
+        rhythm = pickFrom(rng, [[3,3,-2], [2,1,4,-1], [4,2,-2], [-1,3,3,-1]]);
+        shape = [start - 3, turnPitch, start];
+      }
+    }
+    if (section === 'build') {
+      rhythm = beat === 2 ? (slow ? [4,2,2] : [2,1,1,2,2]) : (slow ? [2,4,-2] : [1,1,1,3,-2]);
+      shape = beat === 2 ? [start - 4,start - 2,start,start + 2,crest - 3]
+        : [crest - 2,crest,crest + 1,crest - 1];
+      if (variation && slow && beat === 2) {
+        rhythm = pickFrom(rng, [[2,2,4], [3,1,4], [4,2,2], [2,3,1,2]]);
+        shape = [turnPitch - 2, start, crest - 3, crest - 1];
+      }
+    }
+    // Let a sentence boundary shorten the last held note of an answer.
+    if (cell.rest === 1 && beat === 1 && rhythm[rhythm.length - 1] > 1) {
+      rhythm = rhythm.slice(0, -1).concat([rhythm[rhythm.length - 1] - 1, -1]);
+    }
+    var slots = Array(8).fill('~');
+    var choices = melodyChoices(key, degrees[bar % degrees.length], genre);
+    var note = 0, step = 0;
+    rhythm.forEach(function(length, j) {
+      if (length > 0) {
+        var target = shape[note++] + offset;
+        var cadence = beat === 3 && j === rhythm.length - 2;
+        if (cadence && bar === sections.length - 1) target = Math.max(63, start - 2);
+        events.push({ slots: slots, step: step, choices: choices, target: target,
+          strong: step === 0 || length >= 3, cadence: cadence, repeat: cell.repeat > .5,
+          breath: note === 1 && (beat === 0 || section === 'build') });
+        for (var held = 1; held < length; held++) slots[step + held] = '_';
+      }
+      step += Math.abs(length);
+    });
+    leadBars.push(slots);
+    var reply = Array(8).fill('~');
+    var gap = -rhythm[rhythm.length - 1];
+    if (gap > 0) {
+      reply[8 - gap] = beat === 3 ? 1 : 0;
+      if (gap > 1) reply[7] = beat === 3 && cell.attack > .6 ? 0 : '_';
+    }
+    replies.push(renderPhraseSlots(reply));
+    var arp = section === 'peak' ? [0,1,2,'_',1,2,1,'~'] : ['~',0,1,'_',2,'_',1,'_'];
+    if (genre === 'lofi') arp = ['~','~',0,1,'~','~',2,'_'];
+    if (genre === 'world') arp = [0,'_',1,2,'_',1,0,'_'];
+    if (slow && section !== 'peak') arp = [0,'_',1,2,'_',1,2,'_'];
+    if (section === 'break') arp = [0,'_',1,'_',2,'_',1,'_'];
+    if ((motif[0] + bar) % 2) arp = arp.map(function(x) { return typeof x === 'number' ? 2 - x : x; });
+    arps.push(renderPhraseSlots(arp));
+  });
+  // Resolve the first statement before planning the return. Constrain
+  // the hook inside the search so that both its approach and exit fit.
+  // Blues returns on IV, so the contour moves with the harmony instead.
+  if (sections.length === 16) {
+    var split = events.findIndex(function(e) { return e.slots === leadBars[8]; });
+    voiceMelody(events.slice(0, split));
+    events.slice(split).forEach(function(e) {
+      if (e.slots === leadBars[12]) {
+        e.choices = e.choices.filter(function(note) { return note.index === leadBars[0][e.step]; });
+      }
+    });
+    events = events.slice(split);
+  }
+  voiceMelody(events);
+  return { motif: motif, lead: cycleSequence(leadBars.map(renderPhraseSlots)), counter: cycleSequence(replies), arp: cycleSequence(arps) };
+}
+
+// Decode a short contour before choosing the rhythm and actual pitches.
+function generateChordAwarePhrase(rng, phraseBars, analysis, variationIndex, genreName, decoded, key, degrees) {
   decoded = decoded || decodeText('a quiet city, waking up');
   var variation = variationIndex || 0;
   var motif = [(Math.round(decoded.cells[0].pitch * 3) + variation) % 4];
@@ -684,116 +862,178 @@ function generateChordAwarePhrase(rng, phraseBars, analysis, variationIndex, gen
     var target = Math.round(cell.pitch * 3);
     if (variation % 2) target = 3 - target;
     if (variation && rng() < .45) target += rng() < .5 ? -1 : 1;
-    if (cell.repeat > .5) target = motif[m - 1];
-    // Small chord-tone steps and a compact register bound free variation.
-    motif.push(Math.max(0, Math.min(3, Math.max(motif[m - 1] - 2, Math.min(motif[m - 1] + 2, target)))));
+    var prev = motif[m - 1];
+    if (cell.repeat > .5) target = prev;
+    else if (m >= 2 && target === motif[m - 2]) {
+      // Avoid getting stuck rocking between two notes for an entire phrase.
+      target = prev + (prev < 2 ? 1 : -1);
+    }
+    motif.push(Math.max(0, Math.min(3, Math.max(prev - 2, Math.min(prev + 2, target)))));
   }
-  var statement = createMelodyRhythm(rng, analysis, genreName, decoded, false);
-  var answer = createMelodyRhythm(rng, analysis, genreName, decoded, true);
-  var leadBars = [];
-  var counterBars = [];
-  for (var bar = 0; bar < phraseBars; bar++) {
-    var section = phraseBars === 12 ? Math.floor(bar / 4) : Math.floor(bar / Math.max(1, phraseBars / 2));
+  var sections = sectionsFor(phraseBars * 2);
+  if (genreName !== 'classical') {
+    return composeTune(rng, motif, decoded, genreName, key, degrees, sections, variation, analysis);
+  }
+  var call = classicalRhythm(rng, analysis, decoded, false);
+  var reply = classicalRhythm(rng, analysis, decoded, true);
+  var leadBars = [], counterBars = [], arps = [];
+  var direction = motif[0] >= 2 ? -1 : 1;
+  sections.forEach(function(section, bar) {
+    var pos = bar % 4;
     var notes = motif.slice();
-    if (section === 1) {
-      notes = notes.map(function(note, index) { return index % 2 ? Math.max(0, Math.min(3, note + 1)) : note; });
-    } else if (section >= 2) {
-      notes = motif.slice().reverse().map(function(note) { return Math.max(0, Math.min(3, 2 - (note - 1))); });
+    var rhythm = (pos === 1 ? reply : call).slice();
+    if (pos === 1) notes = [motif[2], motif[4], motif[5], motif[1], motif[0]];
+    if (bar >= 4 && bar < phraseBars) {
+      notes = notes.map(function(value, i) { return i === 0 ? value : value + direction; });
     }
-    var rhythm = (bar % 2 ? answer : statement).slice();
-    // Ornament the answer, leaving the returning statement recognizable.
-    if (bar % 4 === 1 && analysis.energy > .5 && rng() < analysis.complexity) {
-      var ornamentSlot = rhythm.findIndex(function(step, index) { return index > 0 && index < 6 && (step === '_' || step === '~'); });
-      if (ornamentSlot !== -1) rhythm[ornamentSlot] = 1;
+    if (section === 'peak' && (pos === 1 || pos === 2)) {
+      notes = notes.map(function(value) { return value + 1; });
     }
-    var renderedNotes = rhythm.map(function(step) { return typeof step === 'number' ? notes[step % notes.length] : step; });
-    // A chord-tone landing followed by a full beat of breathing room.
-    if (bar % 4 === 3) renderedNotes = [notes[2],'_',notes[1],'_',bar === phraseBars - 1 ? 0 : 1,'_','~','~'];
-    leadBars.push(renderPhraseSlots(renderedNotes));
+    if (pos === 3) {
+      // Resolve, hold, then leave the last beat to the rhythm section.
+      rhythm = section === 'tag' ? [2,'_',0,1,'_','_','~','~']
+        : bar === phraseBars - 1 ? [2,3,1,'_','_','_','~','~']
+        : [2,'_',1,'_','_','_','~','~'];
+      notes[1] = section === 'tag' ? 1 : Math.floor((motif[0] + motif[2]) / 2);
+    }
+    if (section === 'break') {
+      rhythm = pos === 0 ? [0,'_','_','_',1,'_','~','~'] : ['~','~',2,'_','_','_','~','~'];
+    } else if (section === 'build') {
+      rhythm = pos === 2 ? [0,'_','~',1,2,'_',3,'~'] : [1,'_',2,3,4,'_','~','~'];
+      notes = [motif[0],1,2,3,4];
+    }
+    var rendered = rhythm.map(function(step) {
+      return typeof step === 'number' ? Math.min(4, Math.max(0, notes[step % notes.length])) : step;
+    });
+    rendered = resolveClassicalBar(rendered, key, degrees[bar % degrees.length], pos === 3);
+    var recall = bar === 2 || (section === 'peak' && bar === phraseBars + 4);
+    leadBars.push(recall ? leadBars[0] : renderPhraseSlots(rendered));
 
-    var counter = renderedNotes.map(function() { return '~'; });
-    // Fill only the last rest span, never a lead sustain or its next attack.
-    var gapEnd = renderedNotes.lastIndexOf('~');
-    if (gapEnd >= 0) {
-      var gapStart = gapEnd;
-      while (gapStart > 0 && renderedNotes[gapStart - 1] === '~') gapStart--;
-      counter[gapStart] = String(notes[bar % 2 ? 1 : 2]);
-      if (gapStart < gapEnd) counter[gapStart + 1] = '_';
+    var counter = Array(8).fill('~');
+    var end = rendered.lastIndexOf('~');
+    if (end >= 0) {
+      var start = end;
+      while (start && rendered[start - 1] === '~') start--;
+      counter[start] = notes[0] >= 2 ? 0 : 1;
+      if (end > start) counter[start + 1] = '_';
+      if (end - start > 1) counter[start + 2] = 2;
     }
     counterBars.push(renderPhraseSlots(counter));
-  }
-  return {
-    motif: motif,
-    lead: '<' + leadBars.join(' ') + '>',
-    counter: '<' + counterBars.join(' ') + '>',
-    arp: makeBar(Array.from({ length: 8 }, function(_, index) { return index === 7 ? '~' : motif[index % motif.length]; })),
-  };
+    var arp = section === 'break' ? ['~','~',0,'_','~','~',1,'_']
+      : section === 'peak' ? [0,1,2,1,0,1,2,'~'] : [0,'_',1,2,'_',1,0,'~'];
+    if ((pos + motif[0]) % 2) arp = arp.map(function(x) { return typeof x === 'number' ? 2 - x : x; });
+    arps.push(renderPhraseSlots(arp));
+  });
+  return { motif: motif, lead: cycleSequence(leadBars), counter: cycleSequence(counterBars), arp: cycleSequence(arps) };
 }
 
-function generateBassPattern(rng, harmonicBars, energy, genreName, decoded) {
-  var bars = [];
-  for (var i = 0; i < harmonicBars; i++) {
-    var count = genreName === 'ambient' ? 1 + (rng() < energy ? 1 : 0) : 2 + Math.round(energy * 2 + rng());
-    var weights = Array.from({ length: 8 }, function(_, step) {
-      return .1 + (step % 2 === 0 ? .7 : energy * .25) + decoded.cells[(i * 2 + step) % 16].attack * .2;
-    });
-    var onsets = selectSteps(rng, count, weights, [0]);
-    var notes = Array(8).fill('~');
-    onsets.forEach(function(step, index) {
-      notes[step] = step % 4 === 0 ? 0 : pickFrom(rng, [0, 0, 1, 2]);
-      var next = onsets[index + 1] === undefined ? 8 : onsets[index + 1];
-      var duration = genreName === 'ambient' ? next - step : Math.min(next - step, 2);
-      for (var held = 1; held < duration; held++) notes[step + held] = '_';
-    });
-    bars.push(renderPhraseSlots(notes));
-  }
-  return '<' + bars.join(' ') + '>';
+function cycleSequence(bars) { return '<' + bars.join(' ') + '>'; }
+
+// Find fifths and octaves in each root-position chord. Their indices
+// change when a colour tone is added.
+function generateBassPattern(rng, degrees, genreName, sections, decoded) {
+  return cycleSequence(sections.map(function(section, bar) {
+    var tones = CHORD_TONES[degrees[bar % degrees.length][1]][0];
+    var fifth = tones.indexOf(7);
+    if (fifth === -1) fifth = tones.indexOf(6);
+    if (fifth === -1) fifth = 0;
+    var octave = tones.length;
+    var lift = decoded.cells[bar % 16].attack * .55 + rng() * .45 > .52;
+    if (section === 'tag') return '[0@5 ~@3]';
+    if (section === 'opening' || section === 'build' || genreName === 'ambient') return '[0@7 ~]';
+    if (genreName === 'edm') {
+      var offbeat = section === 'peak' && lift ? octave : 0;
+      return makeBar(['~',0,'~',0,'~',0,'~',offbeat]);
+    }
+    if (genreName === 'classical') return '[0@4 ' + (lift ? fifth : octave) + '@3 ~]';
+    if (genreName === 'jazz' || genreName === 'blues') {
+      var third = tones.findIndex(function(t) { return t === 3 || t === 4; });
+      var walk = [0, Math.max(third, 0), fifth, lift ? octave : Math.max(third, 0)];
+      if (section !== 'peak' && (bar % 2 === 0 || !lift)) return '[0@4 ' + fifth + '@3 ~]';
+      return makeBar(walk);
+    }
+    if (genreName === 'world') return '[0@5 ' + fifth + '@3]';
+    return lift ? '[0@3 ~ ~ ' + fifth + ' 0@2]' : '[0@3 ' + octave + ' ~ 0@2 ~]';
+  }));
 }
 
-function generateDrumPattern(rng, genreName, analysis, decoded, variation) {
+// Keep the kick pattern recognizable while the other voices build and recede.
+function generateDrumPattern(rng, genreName, analysis, decoded, variation, sections) {
   var result = { k: [], s: [], h: [], x: [] };
-  for (var bar = 0; bar < 4; bar++) {
+  var four = genreName === 'edm', jazz = genreName === 'jazz', world = genreName === 'world';
+  var snareName = four ? 'cp' : jazz ? 'rim' : 'sd';
+  var pocket = genreName === 'lofi' ? pickFrom(rng, [[0,6,10],[0,7,10],[0,6,8],[0,10]]) :
+    world ? [0,6,10] : four ? [0,4,8,12] : [0,8];
+  sections.forEach(function(section, bar) {
     var kick = Array(16).fill('~'), snare = kick.slice(), hats = kick.slice(), extra = kick.slice();
-    var four = genreName === 'edm';
-    var kickAnchors = four ? [0,4,8,12] : genreName === 'world' ? [0,6,10] : [0,8];
-    var weights = decoded.cells.map(function(cell, step) { return .1 + cell.attack * .4 + (step % 2 === 0 ? .3 : 0); });
-    selectSteps(rng, kickAnchors.length + (rng() < analysis.energy ? 1 : 0), weights, kickAnchors).forEach(function(step) { kick[step] = 'bd'; });
-    var backbeat = genreName === 'lofi' && variation % 3 === 0 ? [8] : [4,12];
-    if (genreName !== 'world') backbeat.forEach(function(step) { snare[step] = genreName === 'edm' ? 'cp' : 'sd'; });
-    // Alternating eighth/sixteenth foundations ensure adjacent groove takes
-    // differ; all extra hits are generated inside the same four-beat bar.
-    var hatStride = variation % 2 === 0 ? 2 : 1;
-    for (var step = 0; step < 16; step += hatStride) {
-      if (step % 4 === 0 || rng() < .55 + analysis.energy * .35) hats[step] = 'hh';
+    var tag = section === 'tag', peak = section === 'peak';
+    var fill = bar % 4 === 3 && !tag;
+    var build = section === 'build';
+    var sparse = section === 'opening' || section === 'break';
+    var kicks = tag ? [0] : sparse || build ? [0,8] : pocket;
+    kicks.forEach(function(step) { kick[step] = 'bd'; });
+    if (!four && !tag && !build && !sparse && rng() < analysis.energy + .18) {
+      kick[pickFrom(rng, [6,10,14])] = 'bd';
     }
-    // Keep an audible odd sixteenth in the denser groove family.
-    if (hatStride === 1) hats[3] = 'hh';
-    var offbeats = genreName === 'world' ? [3,6,11,14] : [2,6,10,14];
-    offbeats.forEach(function(step) {
-      if (rng() < .2 + analysis.energy * .35) {
-        extra[step] = genreName === 'world' ? 'rim' : 'oh';
-        if (genreName !== 'world') hats[step] = '~';
+    if (!sparse && !world && !tag) {
+      if (!build || bar % 2 === 1) snare[4] = snareName;
+      snare[12] = snareName;
+    }
+    var dense = peak || variation % 2;
+    for (var step = 0; step < (tag ? 6 : 16); step += 2) {
+      var onBeat = step % 4 === 0;
+      if (sparse && !onBeat) continue;
+      if (jazz && !build) {
+        if (onBeat || step === 6 || step === 14) hats[step] = 'rd';
+        if (step === 4 || step === 12) extra[step] = 'hh';
+      } else if (world && [6,10,14].includes(step) && rng() < .7) {
+        extra[step] = step === 6 ? 'mt' : 'rim';
+      } else if (!onBeat && !tag && !build && rng() < (dense ? .28 : .12)) {
+        extra[step] = 'oh';
+      } else if (onBeat || four || rng() < .42 + decoded.cells[(bar + step) % 16].attack * .45) {
+        hats[step] = 'hh';
       }
-    });
-    // A short, bounded fill at the end of the four-bar phrase.
-    if (bar === 3 && genreName !== 'world' && rng() < .35 + analysis.complexity * .45) {
-      snare[14] = genreName === 'edm' ? 'cp' : 'sd';
-      if (analysis.energy > .6) snare[15] = snare[14];
+      if (dense && !tag && !sparse && (four || world) && rng() < .34) hats[step + 1] = 'hh';
     }
-    result.k.push(makeBar(kick)); result.s.push(makeBar(snare)); result.h.push(makeBar(hats)); result.x.push(makeBar(extra));
-  }
-  return { k: '<' + result.k.join(' ') + '>', s: '<' + result.s.join(' ') + '>', h: '<' + result.h.join(' ') + '>', x: '<' + result.x.join(' ') + '>' };
+    if (world) {
+      // A soft shaker and low drum trace the 3 + 3 + 2 grouping.
+      hats = hats.map(function(hit, i) {
+        return hit !== '~' && [0,4,6,10,12,14].includes(i) ? 'sh' : '~';
+      });
+    }
+    if (fill) {
+      var hits = build && four ? [8,10,12,13,14] : [12,14];
+      hits.forEach(function(i) { snare[i] = world ? 'lt' : snareName; });
+      // Leave a breath before the return.
+      if (build) {
+        kick[12] = '~';
+        hats.fill('~', 12);
+        extra.fill('~', 12);
+      }
+    }
+    result.k.push(makeBar(kick)); result.s.push(makeBar(snare));
+    result.h.push(makeBar(hats)); result.x.push(makeBar(extra));
+  });
+  return { k: cycleSequence(result.k), s: cycleSequence(result.s), h: cycleSequence(result.h), x: cycleSequence(result.x) };
+}
+
+function genDrumGains(rng, analysis, genreName) {
+  var dance = genreName === 'edm', jazz = genreName === 'jazz';
+  var kick = (dance ? .39 : jazz ? .1 : genreName === 'world' ? .12 : .21) + analysis.energy * .1;
+  var snare = dance ? .17 : jazz ? .065 : genreName === 'lofi' ? .15 : .095;
+  return {
+    k: kick.toFixed(2),
+    s: '"[' + snare + ' .045 .078 .06]*4"',
+    h: jazz ? '".05 .03 .066 .037 .05 .03 .06 .04"' : genreName === 'world'
+      ? '".04 .018 .026 .047 .035 .024 .038 .018"' : pickFrom(rng, ['"[.085 .04 .12 .055]*4"', '"[.095 .05 .075 .04]*4"']),
+    x: jazz || genreName === 'world' ? '.04' : '.057',
+  };
 }
 
 function developHarmony(profile, genreName, rng, decoded) {
   var degrees = profile.degrees.map(function(spec) { return spec.slice(); });
-  // Preserve blues functions and cadence endpoints. Other genres can unfold
-  // over eight bars, with a related second statement instead of a tiny loop.
-  if (degrees.length === 4 && genreName !== 'world' && (rng() < .55 || decoded.boundaries > 1)) {
+  if (genreName === 'classical' && (rng() < .55 || decoded.boundaries > 1)) {
     degrees = degrees.concat(profile.degrees.map(function(spec) { return spec.slice(); }));
-    if (genreName === 'edm' || genreName === 'lofi') {
-      var swap = degrees[5]; degrees[5] = degrees[6]; degrees[6] = swap;
-    }
   }
   if (genreName !== 'classical' && genreName !== 'world') {
     degrees.forEach(function(spec) {
@@ -803,14 +1043,24 @@ function developHarmony(profile, genreName, rng, decoded) {
       spec[1] = pickFrom(rng, palette);
     });
   }
+  if (degrees.length === 8 && genreName !== 'classical') {
+    // Recombine the first eight chords into a contrasting middle and a
+    // final cadence. The opening pair comes back intact under the hook.
+    var endings = {
+      edm: [2,3,4,7, 0,1,2,3],
+      jazz: [3,2,4,5, 0,1,6,7],
+      lofi: [3,2,4,5, 0,1,6,7],
+      ambient: [3,2,5,6, 0,1,6,7],
+      world: [2,4,5,6, 0,1,6,7],
+    };
+    var ending = endings[genreName];
+    if (genreName === 'jazz' && profile.scale !== 'major') ending = [3,4,5,6, 0,1,5,7];
+    if (genreName === 'lofi' && profile.scale === 'dorian') ending = [3,7,0,5, 0,1,2,6];
+    if (genreName === 'edm' && profile.scale === 'minor') ending = [2,3,1,7, 0,1,3,0];
+    if (genreName === 'world' && profile.scale !== 'harmonic:minor') ending = [4,5,2,6, 0,1,6,7];
+    degrees = degrees.concat(ending.map(function(index) { return degrees[index].slice(); }));
+  }
   return degrees;
-}
-
-function genDrumGains(rng, analysis) {
-  var kick = (0.52 + analysis.energy * .28).toFixed(2);
-  var snare = (0.46 + analysis.energy * .16).toFixed(2);
-  var hats = pickFrom(rng, ['sine.range(.12,.28).fast(4).early(1/16)', 'sine.range(.14,.3).fast(2).early(1/8)', 'sine.range(.12,.25).fast(4).early(1/16)']);
-  return { k: kick, s: snare, h: hats, x: '.16' };
 }
 
 function renderDrumStack(plan) {
@@ -832,54 +1082,27 @@ function maskFromSteps(steps) {
   return '<' + runs.map(function(run) { return run.value + (run.count > 1 ? '@' + run.count : ''); }).join(' ') + '>';
 }
 
-function chooseForm(genreName, rng, variationIndex, decoded) {
-  var forms = genreName === 'blues' ? FORMS_BLUES : (genreName === 'ambient' ? FORMS_AMBIENT : FORMS_16);
-  var family = (hashText(decoded.fingerprint + genreName) + (variationIndex || 0)) % forms.length;
-  var base = forms[family];
-  var entry = genreName === 'blues' ? family + Math.floor(rng() * 2) : 1 + family * 2 + Math.floor(rng() * 2);
-  var breakStart = genreName === 'blues' ? 12 : pickFrom(rng, [8,9,10]);
-  var breakLength = 1 + Math.floor(rng() * 2);
-  var masks = { drums: [], bass: [], harmony: [], lead: [], accent: [], texture: [] };
-  var dynamics = [];
-  for (var bar = 0; bar < base.length; bar++) {
-    var intro = bar < entry;
-    var tail = bar >= base.length - 2;
-    var quiet = bar >= breakStart && bar < breakStart + breakLength;
-    var phraseEnd = bar % 4 === 3;
-    var cell = decoded.cells[bar % 16];
-    masks.drums.push(!intro && !tail && !quiet ? 1 : 0);
-    masks.bass.push(!intro && (!quiet || genreName === 'blues') ? 1 : 0);
-    // Keep a quiet harmonic thread through breaks and the loop boundary.
-    masks.harmony.push(1);
-    masks.lead.push(!intro && !quiet && (!tail || phraseEnd) && (phraseEnd || rng() > cell.rest * .2) ? 1 : 0);
-    masks.accent.push(!intro && !tail && (bar % 2 === 1 || rng() < .25) ? 1 : 0);
-    masks.texture.push(intro || tail || quiet ? 1 : 0);
-    var level = intro ? .5 : tail ? .42 : quiet ? .4 : bar > breakStart ? .94 : .76;
-    // Reserve mix headroom for chord polyphony, drum transients and FX tails.
-    dynamics.push((.82 * Math.max(.35, Math.min(1, level + (cell.attack - .5) * .1 + (rng() - .5) * .05))).toFixed(2));
-  }
-  var renderedMasks = {};
-  Object.keys(masks).forEach(function(role) { renderedMasks[role] = maskFromSteps(masks[role]); });
-  return {
-    name: base.name + ' · entry ' + (entry + 1) + ', return ' + (breakStart + breakLength + 1),
-    length: base.length, masks: renderedMasks, dynamics: '<' + dynamics.join(' ') + '>',
+function generateChordRhythm(rng, genreName, sections) {
+  var patterns = {
+    edm: ['[x@3 x@4 ~]', '[x@5 x@2 ~]', 'x(2,8,-1)'],
+    jazz: ['[x@5 ~ ~ x]', '[~ x@3 x@3 ~]', '[x@3 ~ ~ x@3]'],
+    classical: ['x', '[x@3 x]'],
+    blues: ['[x@3 ~ ~ x@2 ~]', '[~ x@3 ~ x@3]'],
+    lofi: ['x', '[x@5 x@3]', '[~ x@6 ~]'],
+    world: ['x', '[x@5 x@3]'],
   };
-}
-
-function generateChordRhythm(rng, genreName, analysis, decoded) {
-  if (genreName === 'ambient' || genreName === 'classical') return pickFrom(rng, CHORD_RHYTHMS[genreName]);
-  if (genreName === 'edm' || genreName === 'world') {
-    return 'x(' + (2 + Math.floor(rng() * 3 + analysis.energy * 2)) + ',8,' + Math.floor(rng() * 8) + ')';
-  }
-  var bars = [];
-  for (var bar = 0; bar < 2; bar++) {
-    var weights = decoded.cells.slice(bar * 8, bar * 8 + 8).map(function(cell, step) {
-      return .15 + cell.attack * .4 + (step % 2 ? .35 : .1);
-    });
-    var steps = selectSteps(rng, 2 + Math.round(rng() + analysis.energy), weights, [2]);
-    bars.push(makeBar(Array.from({ length: 8 }, function(_, step) { return steps.indexOf(step) === -1 ? '~' : 'x'; })));
-  }
-  return '<' + bars.join(' ') + '>';
+  if (genreName === 'ambient') return 'x';
+  var pool = patterns[genreName] || patterns.edm;
+  var first = pickFrom(rng, pool);
+  var reply = pickFrom(rng, pool.filter(function(pattern) { return pattern !== first; }));
+  var peak = genreName === 'edm' ? 'x(4,8,-1)' : genreName === 'world' ? 'x' : reply;
+  return cycleSequence(sections.map(function(section, bar) {
+    if (section === 'opening' || section === 'break' || section === 'tag') return 'x';
+    if (section === 'build' && genreName !== 'world') return bar % 2 ? '[x@2 x x ~]' : '[x x]';
+    if (bar % 4 === 3) return '[x@3 ~]';
+    if (section === 'peak' && bar % 2 === 0) return peak;
+    return bar % 2 ? reply : first;
+  }));
 }
 
 function resolveGenrePlan(genreName, harmonyRng) {
@@ -913,7 +1136,7 @@ function resolveGenrePlan(genreName, harmonyRng) {
 function ensureLeadFx(fx, analysis) {
   var joined = fx.join('');
   if (joined.indexOf('.lpf(') === -1) fx.push('.lpf(' + Math.round(2200 + analysis.brightness * 3600) + ')');
-  if (joined.indexOf('.lpq(') === -1) fx.push('.lpq(2)');
+  if (joined.indexOf('.lpq(') === -1) fx.push('.lpq(1)');
   if (joined.indexOf('.hpf(') === -1) fx.push('.hpf(20)');
   if (joined.indexOf('.shape(') === -1) fx.push('.shape(0)');
   if (joined.indexOf('.crush(') === -1) fx.push('.crush(16)');
@@ -922,6 +1145,24 @@ function ensureLeadFx(fx, analysis) {
   if (joined.indexOf('.room(') === -1) fx.push('.room(' + (0.18 + analysis.space * .42).toFixed(2) + ')');
   if (joined.indexOf('.gain(') === -1) fx.push('.gain(.36)');
   return fx;
+}
+
+function leadArticulation(rng, genre, sound) {
+  var touch = pickFrom(rng, genre === 'classical' ? [
+    [1, .75, .88, .8, .97, .77, .86, .68],
+    [.92, .8, .88, 1, .9, .85, .78, .69],
+    [1, .82, .89, .75, .94, .8, .9, .71],
+  ] : [
+    [.9, .72, .81, .78, .85, .72, .8, .75],
+    [.88, .75, .79, .74, .84, .77, .76, .73],
+  ]);
+  if (sound === 'gm_flute') touch = touch.map(function(v) { return Math.round(v * 80) / 100; });
+  var velocity = '.velocity("' + touch.join(' ') + '")';
+  if (sound !== 'piano') return velocity;
+  // A single recorded dynamic: open the filter in proportion to each
+  // keystroke, then let the strings ring at the genre's resting cutoff.
+  var brightness = touch.map(function(v) { return ((v - .64) * 3).toFixed(2); });
+  return velocity + '.lpenv("' + brightness.join(' ') + '").lpa(.002).lpd(.18).lps(0)';
 }
 
 function createCompositionPlan(text, genreName, variations) {
@@ -949,69 +1190,41 @@ function createCompositionPlan(text, genreName, variations) {
   var tempoPosition = clamp(.12 + analysis.energy * .76 + (harmonyRng() - .5) * .22 + (decoded.cells[15].attack - .5) * .08);
   var tempo = Math.round(genre.tempoRange[0] + tempoPosition * (genre.tempoRange[1] - genre.tempoRange[0]));
   var bank = Array.isArray(genre.bank) ? pickFrom(arrangementRng, genre.bank) : genre.bank;
-  var sounds = {};
-  ['lead', 'bass', 'chord', 'arp'].forEach(function(role) {
-    var palette = Array.isArray(resolved.soundPool) ? pickFrom(arrangementRng, resolved.soundPool) : resolved.soundPool;
-    sounds[role] = palette && palette[role];
-  });
-  sounds.lead = sounds.lead || 'triangle';
-  sounds.bass = sounds.bass || 'sine';
-  sounds.chord = sounds.chord || 'gm_electric_piano_1';
-  var formGenre = harmonyGenre === 'blues' ? 'blues' : (harmonyGenre === 'ambient' ? 'ambient' : resolved.resolvedName);
-  var form = chooseForm(formGenre, arrangementRng, state.arrangement, decoded);
-  var phrase = generateChordAwarePhrase(melodyRng, profile.phraseBars, analysis, state.melody, harmonyGenre, decoded);
-  var bass = generateBassPattern(createRNG(seedBase + ':bass:' + state.harmony), harmonyDegrees.length, analysis.energy, harmonyGenre, decoded);
-  var drums = null;
-  if (genre.drums && genre.drums.length) {
-    drums = generateDrumPattern(grooveRng, genre.grooveGenre || harmonyGenre, analysis, decoded, state.groove);
-  }
-  var chordRhythm = generateChordRhythm(arrangementRng, harmonyGenre, analysis, decoded);
-  var accentChoices = harmonyGenre === 'ambient' || harmonyGenre === 'classical' || harmonyGenre === 'edm' ? ['arp','counter'] : ['counter','none'];
-  var accentRole = pickFrom(arrangementRng, accentChoices);
-  var includePerc = Boolean(drums && bank && analysis.energy > .48 && arrangementRng() > .28);
-  var includeTexture = Boolean(harmonyGenre === 'ambient' || analysis.space > .45 || arrangementRng() > .72);
+  var sounds = Object.assign({}, pickFrom(arrangementRng, resolved.soundPool));
+  var sections = sectionsFor(profile.formLength);
+  var grooveGenre = genre.grooveGenre || harmonyGenre;
+  var form = chooseForm(harmonyGenre, sections, arrangementRng, state.arrangement, decoded);
+  var phrase = generateChordAwarePhrase(melodyRng, profile.phraseBars, analysis, state.melody, harmonyGenre, decoded, key, harmonyDegrees);
+  var bass = generateBassPattern(createRNG(seedBase + ':bass:' + state.harmony), harmonyDegrees, grooveGenre, sections, decoded);
+  var drums = bank ? generateDrumPattern(grooveRng, grooveGenre, analysis, decoded, state.groove, sections) : null;
+  var chordRhythm = generateChordRhythm(arrangementRng, harmonyGenre, sections);
+  var accentRole = ['edm','ambient','lofi','world'].includes(harmonyGenre) ||
+    (harmonyGenre === 'classical' && arrangementRng() > .36) ? 'arp' : 'counter';
+  var includePerc = Boolean(drums && analysis.energy > .48 && arrangementRng() > .45);
+  var includeTexture = harmonyGenre === 'edm' || (['ambient', 'lofi'].includes(harmonyGenre) && arrangementRng() < .55);
   var room = (0.16 + analysis.space * .46).toFixed(2);
-  var lpfLow = Math.round(450 + analysis.weight * 450);
-  var lpfHigh = Math.round(2600 + analysis.brightness * 3600);
-  var filterSpeed = 4 + Math.round(analysis.space * 8);
-  var genreFx = genre.leadFx ? genre : {
-    leadFx: function() { return ['.lpf(sine.range('+lpfLow+','+lpfHigh+').slow('+filterSpeed+'))', '.decay(.16).sustain(.38)', '.room('+room+').gain(.38)']; },
-    bassFx: function() { return ['.lpf('+Math.round(180+analysis.brightness*180)+').decay(.14).sustain(.32).gain(.48)']; },
-    chordFx: function() { return ['.decay(.2).sustain(.38)', '.room('+room+').gain(.26)']; },
-  };
-  var leadFx = ensureLeadFx(genreFx.leadFx(arrangementRng, analysis, room, lpfLow, lpfHigh, filterSpeed).slice(), analysis);
-  var bassFx = genreFx.bassFx(arrangementRng, analysis, room).slice();
-  var chordFx = genreFx.chordFx(arrangementRng, analysis, room).filter(function(fx) { return fx.indexOf('.struct(') === -1; });
-  var leadTechnique = pickFrom(arrangementRng, [
-    '', '.velocity("<.82 1 .9 .94>")', '.velocity("<1 .88 .94 .82>")',
-    analysis.space > .4 ? '.pan(sine.range(.35,.65).slow(8))' : '',
-  ]);
-  var octaves = genre.octaves || { lead: 5, bass: 2, chord: 4, arp: 6 };
-  var leadRegister = Math.max(3, Math.min(7, octaves.lead || 5));
-  var accentRegister = Math.max(4, Math.min(7, octaves.arp || leadRegister + 1));
-
+  var genreFx = GENRES[harmonyGenre] || GENRES.edm;
+  var leadFx = ensureLeadFx(genreFx.leadFx(arrangementRng, analysis, room), analysis);
+  var bassFx = genreFx.bassFx();
+  var chordFx = genreFx.chordFx();
+  var leadTechnique = leadArticulation(arrangementRng, harmonyGenre, sounds.lead);
   return {
     source: 'algorithmic', text: normalizedText, genreName: genreName, resolvedGenreName: resolved.resolvedName,
-    genreLabel: genre.label + resolved.subLabel, harmonyGenre: harmonyGenre, analysis: analysis, decoded: decoded, variations: state,
+    genreLabel: genre.label + resolved.subLabel, harmonyGenre: harmonyGenre, grooveGenre: grooveGenre, analysis: analysis, decoded: decoded, variations: state,
     key: key, scale: profile.scale, tempo: tempo, profileName: profile.name,
     harmony: { degrees: harmonyDegrees, symbols: harmonySymbols, harmonicBars: harmonyDegrees.length, phraseBars: profile.phraseBars },
-    form: form, sounds: sounds, bank: bank, drums: drums, drumGains: genDrumGains(grooveRng, analysis),
-    swing: ['jazz', 'blues', 'lofi'].indexOf(genre.grooveGenre || harmonyGenre) !== -1,
+    form: form, sounds: sounds, bank: bank, drums: drums, drumGains: genDrumGains(grooveRng, analysis, grooveGenre),
+    swing: ['jazz', 'blues', 'lofi'].includes(grooveGenre),
     chordRhythm: chordRhythm, phrase: phrase, bassPattern: bass, accentRole: accentRole,
     includePerc: includePerc, includeTexture: includeTexture, room: room,
     leadFx: leadFx, bassFx: bassFx, chordFx: chordFx, leadTechnique: leadTechnique,
-    registers: {
-      harmony: Math.max(2, Math.min(6, octaves.chord || 4)),
-      bass: Math.max(1, Math.min(4, octaves.bass || 2)),
-      lead: leadRegister,
-      accent: accentRegister,
-    },
+    // Anchors are upper bounds in Strudel's default "below" mode.
+    registers: { harmony: 4, bass: 2, lead: 5, accent: 5 },
   };
 }
 
 var GENERATED_ARRANGEMENT_END = '// --- generated arrangement end ---';
 
-function scaleAnchor(key, octave) { return key.toLowerCase() + octave; }
 function safeCommentText(text) {
   var clean = String(text || '').replace(/\s+/g, ' ').replace(/"/g, "'").trim();
   return clean.length > 240 ? Array.from(clean).slice(0, 240).join('') + '…' : clean;
@@ -1024,6 +1237,11 @@ function swingForRole(role) {
   // Swing delays offbeat attacks. Shorter melodic gates keep those notes
   // from sustaining into the next voice's downbeat (FX tails may overlap).
   return /^(?:lead|accent)(?: ·|$)/.test(role) ? '.swing(4).clip(2/3)' : '.swing(4)';
+}
+
+function timbre(sound) {
+  if (sound === 'supersaw') return '.unison(5).detune(.15).spread(.8)';
+  return '';
 }
 
 function renderCompositionPlan(plan) {
@@ -1039,7 +1257,8 @@ function renderCompositionPlan(plan) {
   L.push('');
   L.push('setcpm(' + plan.tempo + '/4)');
   L.push('');
-  L.push('const harmony = chord("<' + plan.harmony.symbols.join(' ') + '>").dict("ireal")');
+  L.push(renderVoicings(plan));
+  L.push('const harmony = chord("<' + plan.harmony.symbols.join(' ') + '>").dict(shapes)');
   L.push('');
 
   function addLayer(role, lines) {
@@ -1056,55 +1275,67 @@ function renderCompositionPlan(plan) {
 
   if (plan.drums && plan.bank) {
     addLayer('drums · pulse and backbeat', [
-      renderDrumStack(plan), '.bank("' + plan.bank + '")', '.gain(.8)',
-      plan.harmonyGenre === 'lofi' ? '.lpf(' + Math.round(2100 + a.brightness * 1700) + ')' : '',
+      renderDrumStack(plan), '.bank("' + plan.bank + '")', plan.grooveGenre === 'edm' ? '.gain(.82)' : '.gain(.6)',
+      plan.grooveGenre === 'lofi' ? '.lpf(3100).room(.12)' : plan.grooveGenre === 'edm' ? '.lpf(9700)' : '.lpf(5200).room(.21)',
       '.orbit(1)', '.mask("' + plan.form.masks.drums + '")',
     ]);
   }
 
   addLayer('bass · roots that follow harmony', [
     '$: n("' + plan.bassPattern + '")', '.set(harmony).mode("root:g' + plan.registers.bass + '").voicing()',
-    '.s("' + plan.sounds.bass + '")',
+    '.s("' + plan.sounds.bass + '")', '.velocity("1 .78 .9 .81")',
   ].concat(plan.bassFx).concat(['.orbit(2)', '.mask("' + plan.form.masks.bass + '")']));
 
   addLayer('harmony · voice-led progression', [
-    '$: harmony.anchor("c' + plan.registers.harmony + '").voicing()', '.struct("' + plan.chordRhythm + '")',
-    '.s("' + plan.sounds.chord + '")',
+    '$: harmony.anchor("e' + plan.registers.harmony + '").voicing()', '.struct("' + plan.chordRhythm + '")',
+    '.s("' + plan.sounds.chord + '")' + timbre(plan.sounds.chord), '.velocity(".96 .74 .82 .7").pan(.42)',
   ].concat(plan.chordFx).concat(['.orbit(3)', '.mask("' + plan.form.masks.harmony + '")']));
 
   addLayer('lead · motif, answer, resolution', [
-    '$: n("' + plan.phrase.lead + '").set(harmony)', '.anchor("' + scaleAnchor(plan.key, plan.registers.lead) + '").voicing()',
-    '.s("' + plan.sounds.lead + '")',
+    '$: n("' + plan.phrase.lead + '").set(harmony)', '.dict(solo).anchor("e' + plan.registers.lead + '").voicing()',
+    '.s("' + plan.sounds.lead + '")' + timbre(plan.sounds.lead),
   ].concat(plan.leadFx).concat([plan.leadTechnique, '.orbit(4)', '.mask("' + plan.form.masks.lead + '")']));
 
   if (plan.accentRole === 'arp') {
+    var classical = plan.harmonyGenre === 'classical';
+    var pianoArp = plan.sounds.arp === 'piano';
+    var arpGain = ['gm_sitar','gm_koto','gm_dulcimer'].includes(plan.sounds.arp) ? '.14' : '.27';
+    if (classical) arpGain = pianoArp ? '.29' : '.2';
+    var arpEnvelope = pianoArp ? '.velocity(".92 .72 .81 .76 .88 .75 .8 .71").attack(.003).release(.56).lpf(3600).pan(.58)'
+      : classical ? '.decay(.19).sustain(.22).release(.23).pan(.62)'
+      : '.velocity(".69 .88 .75 .83 .8 .95 .74 .7").attack(.014).release(.52).pan(.61)';
     addLayer('accent · harmony-derived arpeggio', [
-      '$: n("' + plan.phrase.arp + '").set(harmony)', '.anchor("' + scaleAnchor(plan.key, plan.registers.accent) + '").voicing()',
-      '.s("' + (plan.sounds.arp || plan.sounds.lead || 'sine') + '")', '.decay(.08).sustain(0)', '.delay(.18).delayfeedback(.28)',
-      '.room(' + Math.min(.65, .22 + a.space * .35).toFixed(2) + ').gain(.14)', '.orbit(5)', '.mask("' + plan.form.masks.accent + '")',
+      '$: n("' + plan.phrase.arp + '").set(harmony)', '.anchor("g' + (plan.registers.accent - (classical ? 0 : 1)) + '").voicing()',
+      '.s("' + (plan.sounds.arp || plan.sounds.lead || 'sine') + '")', arpEnvelope, pianoArp ? '.delay(.04).delayfeedback(.12)' : '.delay(.16).delayfeedback(.24)',
+      '.room(' + Math.min(.65, .22 + a.space * .35).toFixed(2) + ').gain(' + arpGain + ')', '.orbit(5)', '.mask("' + plan.form.masks.accent + '")',
     ]);
   } else if (plan.accentRole === 'counter') {
     addLayer('accent · answer in the lead gaps', [
-      '$: n("' + plan.phrase.counter + '").set(harmony)', '.anchor("' + scaleAnchor(plan.key, plan.registers.accent) + '").voicing()',
-      '.s("' + (plan.sounds.arp || 'sine') + '")', '.attack(.04).release(.35)', '.gain(.13).room(' + plan.room + ')',
+      '$: n("' + plan.phrase.counter + '").set(harmony)', '.anchor("g' + plan.registers.accent + '").voicing()',
+      '.s("' + (plan.sounds.arp || 'sine') + '")', '.attack(.009).release(.28).pan(.61)', '.gain(' + (plan.harmonyGenre === 'classical' ? '.28' : '.22') + ').room(' + plan.room + ')',
       '.orbit(5)', '.mask("' + plan.form.masks.accent + '")',
     ]);
   }
 
   if (plan.includePerc && plan.bank) {
-    var percussion = ['[~ rim]*4', 'rim [~ rim] ~ rim', '[~ perc]*4', '[~ cb]*4'];
+    var percussion = ['~ [~ rim] ~ rim', 'rim ~ [~ rim] ~', '~ ~ rim [~ rim]'];
     var percRng = createRNG(plan.text.toLowerCase() + ':' + plan.genreName + ':perc:' + plan.variations.groove);
     addLayer('percussion · offbeat detail', [
       '$: s("' + pickFrom(percRng, percussion) + '")', '.bank("' + plan.bank + '")',
-      '.gain(' + (.13 + a.energy * .12).toFixed(2) + ')', '.orbit(1)', '.mask("' + plan.form.masks.accent + '")',
+      '.gain(' + (.025 + a.energy * .024).toFixed(2) + ')', '.orbit(1)', '.mask("' + plan.form.masks.percussion + '")',
     ]);
   }
 
-  if (plan.includeTexture) {
+  if (plan.includeTexture && plan.harmonyGenre === 'edm') {
+    addLayer('texture · swell into the return', [
+      '$: s("pink").attack(1.4).release(.14)', '.lpf(540).lpenv(3.6).lpa(1.5).lpd(.25)',
+      '.gain(.1).room(.32)', '.orbit(6)', '.mask("' + plan.form.masks.texture + '")',
+    ]);
+  } else if (plan.includeTexture) {
     var textureRng = createRNG(plan.text.toLowerCase() + ':' + plan.genreName + ':texture:' + plan.variations.arrangement);
     addLayer('texture · air around the arrangement', [
-      '$: s("' + pickFrom(textureRng, ['pink','brown','white']) + '")', '.lpf(' + Math.round(320 + a.brightness * 720) + ')',
-      '.gain(sine.range(.02,' + (.045 + a.weight * .045).toFixed(2) + ').slow(' + Math.round(10 + a.space * 12) + '))',
+      '$: s("' + pickFrom(textureRng, ['pink','brown']) + '")', '.lpf(' + Math.round(320 + a.brightness * 720) + ')',
+      '.attack(.5).release(.65).gain(sine.range(.008,' + (.02 + a.weight * .015).toFixed(2) + ').slow(' + Math.round(10 + a.space * 12) + '))',
       '.room(' + (.42 + a.space * .34).toFixed(2) + ')', '.orbit(6)', '.mask("' + plan.form.masks.texture + '")',
     ]);
   }
@@ -1146,7 +1377,7 @@ function findLastExactLine(code, line) {
 function findLayerBounds(code, role) {
   var generatedEnd = findLastExactLine(code, GENERATED_ARRANGEMENT_END);
   if (!generatedEnd) return null;
-  var harmonyExpression = /^const harmony = chord\("<[^"\r\n]+>"\)\.dict\("ireal"\)$/gm;
+  var harmonyExpression = /^const harmony = chord\("<[^"\r\n]+>"\)\.dict\(shapes\)$/gm;
   var harmonyMatch;
   var generatedStart = -1;
   while ((harmonyMatch = harmonyExpression.exec(code)) && harmonyMatch.index < generatedEnd.start) {
@@ -1231,6 +1462,9 @@ function generateFocusedVariationCode(focus, currentCode) {
   var code = currentCode;
 
   if (focus === 'melody') {
+    if (candidate.scale !== currentPlan.scale || candidate.profileName !== currentPlan.profileName) {
+      applyToneToPlan(candidate, currentPlan.scale);
+    }
     code = transformLayerBlock(code, 'lead', function(block) {
       return replaceQuotedCall(block, /(\$: n\(")[^"]*("\)\.set\(harmony\))/, candidate.phrase.lead);
     });
@@ -1277,9 +1511,13 @@ function generateFocusedVariationCode(focus, currentCode) {
         : block;
     });
     ['bass', 'harmony', 'lead'].forEach(function(role) {
-      var sound = role === 'bass' ? candidate.sounds.bass : (role === 'harmony' ? candidate.sounds.chord : candidate.sounds.lead);
+      var instrument = role === 'harmony' ? 'chord' : role;
+      var sound = candidate.sounds[instrument];
       code = transformLayerBlock(code, role, function(block) {
-        return replaceQuotedCall(block, /(\.s\(")[^"]*("\))/, sound);
+        var previous = currentPlan.sounds[instrument];
+        var before = '.s("' + previous + '")' + (role === 'bass' ? '' : timbre(previous));
+        var after = '.s("' + sound + '")' + (role === 'bass' ? '' : timbre(sound));
+        return block.replace(before, after);
       });
     });
     code = transformLayerBlock(code, 'harmony', function(block) {
@@ -1304,8 +1542,7 @@ function generateFocusedVariationCode(focus, currentCode) {
       }
     });
     MUSIC_LAYER_NAMES.forEach(function(role) {
-      var maskRole = role === 'percussion' ? 'accent' : role;
-      if (candidate.form.masks[maskRole]) code = patchLayerMask(code, role, candidate.form.masks[maskRole]);
+      if (candidate.form.masks[role]) code = patchLayerMask(code, role, candidate.form.masks[role]);
       code = transformLayerBlock(code, role, function(block) {
         return block.replace('.postgain("' + currentPlan.form.dynamics + '")', '.postgain("' + candidate.form.dynamics + '")');
       });
@@ -1325,12 +1562,18 @@ function applyToneToPlan(plan, scale) {
   plan.profileName = target.replace(/:/g, ' ') + ' reharmonization';
   plan.harmony.degrees = degrees;
   plan.harmony.symbols = buildHarmonySymbols(plan.key, degrees);
+  var seedBase = plan.text + ':' + plan.genreName;
+  plan.bassPattern = generateBassPattern(createRNG(seedBase + ':bass:' + plan.variations.harmony),
+    degrees, plan.grooveGenre, plan.form.sections, plan.decoded);
+  plan.phrase = generateChordAwarePhrase(createRNG(seedBase + ':melody:' + plan.variations.melody),
+    plan.harmony.phraseBars, plan.analysis, plan.variations.melody, plan.harmonyGenre, plan.decoded, plan.key, degrees);
   return plan;
 }
 
 function replaceHarmonyAndIdentity(code, plan) {
   return code
-    .replace(/const harmony = chord\("<[^\"]+>"\)\.dict\("ireal"\)/, 'const harmony = chord("<' + plan.harmony.symbols.join(' ') + '>").dict("ireal")')
+    .replace(/^const inversions = [\s\S]*?^const solo = \{[\s\S]*?^\}$/m, renderVoicings(plan))
+    .replace(/const harmony = chord\("<[^\"]+>"\)\.dict\(shapes\)/, 'const harmony = chord("<' + plan.harmony.symbols.join(' ') + '>").dict(shapes)')
     .replace(/^\/\/ identity:.*$/m, '// identity: ' + plan.key + ' ' + plan.scale.replace(/:/g, ' ') + ' · ' + plan.profileName + ' · ' + plan.tempo + ' BPM');
 }
 
@@ -1343,10 +1586,11 @@ function shiftPlanRegisters(code, delta) {
   registers.accent = Math.max(4, Math.min(7, registers.accent + delta));
   var melodicAnchorIndex = 0;
   return code
-    .replace(/anchor\("c\d"\)/, 'anchor("c' + registers.harmony + '")')
+    .replace(/anchor\("e\d"\)/, 'anchor("e' + registers.harmony + '")')
     .replace(/mode\("root:g\d"\)/, 'mode("root:g' + registers.bass + '")')
-    .replace(/(\$: n\("[^"]+"\)\.set\(harmony\)\n\.anchor\(")([a-g](?:#|b)?)\d("\)\.voicing\(\))/g, function(match, before, note, after) {
-      var octave = melodicAnchorIndex++ === 0 ? registers.lead : registers.accent;
+    .replace(/(\$: n\("[^"]+"\)\.set\(harmony\)\n(?:\.dict\(solo\))?\.anchor\(")([a-g](?:#|b)?)\d("\)\.voicing\(\))/g, function(match, before, note, after) {
+      var lowerArp = lastCompositionPlan.accentRole === 'arp' && lastCompositionPlan.harmonyGenre !== 'classical';
+      var octave = melodicAnchorIndex++ === 0 ? registers.lead : registers.accent - (lowerArp ? 1 : 0);
       return before + note + octave + after;
     });
 }
@@ -1365,9 +1609,7 @@ if (typeof globalThis !== 'undefined') {
     buildGenericHarmonyDegrees: buildGenericHarmonyDegrees,
     replaceHarmonyAndIdentity: replaceHarmonyAndIdentity,
     HARMONY_PROFILES: HARMONY_PROFILES,
-    FORMS_16: FORMS_16,
-    FORMS_AMBIENT: FORMS_AMBIENT,
-    FORMS_BLUES: FORMS_BLUES,
+    CHORD_TONES: CHORD_TONES,
   };
 }
 // ---- Music Engine End ----
@@ -1720,9 +1962,10 @@ ALL 92 SCALES (grouped by character):
   Messiaen: messiaen's:mode:#2 through #7
   All: chromatic, diminished
 
+ACOUSTIC PIANO: prefer .s("piano") with a short attack and natural release.
 GM INSTRUMENTS (full list):
-  Piano: gm_acoustic_grand_piano, gm_bright_acoustic_piano, gm_electric_grand_piano, gm_honky_tonk_piano
-  EP: gm_electric_piano_1, gm_electric_piano_2
+  Piano: gm_piano for a deliberately synthetic keyboard
+  EP: gm_epiano1, gm_epiano2
   Keys: gm_harpsichord, gm_clavinet, gm_celesta, gm_glockenspiel, gm_music_box, gm_vibraphone, gm_marimba, gm_xylophone, gm_tubular_bells
   Organ: gm_drawbar_organ, gm_percussive_organ, gm_rock_organ, gm_church_organ, gm_reed_organ, gm_accordion, gm_harmonica
   Guitar: gm_acoustic_guitar_nylon, gm_acoustic_guitar_steel, gm_electric_guitar_jazz, gm_electric_guitar_clean, gm_electric_guitar_muted, gm_overdriven_guitar, gm_distortion_guitar
@@ -1735,7 +1978,7 @@ GM INSTRUMENTS (full list):
   World: gm_sitar, gm_banjo, gm_shamisen, gm_koto, gm_kalimba, gm_bagpipe, gm_fiddle, gm_shanai
   Vocal: gm_choir_aahs, gm_voice_oohs, gm_synth_choir
   Percussion: gm_tinkle_bell, gm_steel_drums, gm_woodblock, gm_taiko_drum, gm_melodic_tom
-  SFX: gm_guitar_fret_noise, gm_breath_noise, gm_seashore, gm_bird_tweet, gm_telephone_ring, gm_helicopter, gm_applause
+  SFX: gm_guitar_fret_noise, gm_breath_noise, gm_seashore, gm_bird_tweet, gm_telephone, gm_helicopter, gm_applause
 
 DRUM BANKS: RolandTR909, RolandTR808, RolandTR707, RolandCompurhythm1000, AkaiLinn, RhythmAce, ViscoSpaceDrum, CasioRZ1
   Drum sounds: bd sd cp hh oh rim lt mt ht cr rd sh cb tb perc misc fx
@@ -2019,8 +2262,11 @@ function validateAndFix(code) {
 
 // ---- Pre-evaluation normalization (silent, non-functional fixes only) ----
 function normalize(code) {
-  // GM pad numbered names → unnumbered (cosmetic, won't cause errors but won't load)
+  // Other GM naming conventions can evaluate successfully but produce no audio.
   return code
+    .replace(/\bgm_(?:acoustic_grand|bright_acoustic)_piano\b/g, 'piano')
+    .replace(/\bgm_(?:electric_grand|honky_tonk)_piano\b/g, 'gm_piano')
+    .replace(/\bgm_electric_piano_([12])\b/g, 'gm_epiano$1')
     .replace(/gm_pad_1[_a-z]*/g, 'gm_pad_new_age')
     .replace(/gm_pad_2[_a-z]*/g, 'gm_pad_warm')
     .replace(/gm_pad_3[_a-z]*/g, 'gm_pad_poly')
@@ -3087,12 +3333,12 @@ function algoRefine(code, direction) {
       return shiftPlanRegisters(code, -1);
     // ---- DENSITY ----
     case 'denser':
-      return code.replace(/\.struct\s*\(\s*"x\((\d+),(\d+)/g, function(m, k, n) {
-        return '.struct("x(' + Math.min(parseInt(n), parseInt(k) + 1) + ',' + n;
-      });
     case 'sparser':
-      return code.replace(/\.struct\s*\(\s*"x\((\d+),(\d+)/g, function(m, k, n) {
-        return '.struct("x(' + Math.max(1, parseInt(k) - 1) + ',' + n;
+      return code.replace(/\.struct\s*\(\s*"[^"]*"/g, function(struct) {
+        return struct.replace(/x\((\d+),(\d+)/g, function(m, k, n) {
+          var pulses = direction === 'denser' ? Math.min(Number(n), Number(k) + 1) : Math.max(1, Number(k) - 1);
+          return 'x(' + pulses + ',' + n;
+        });
       });
     // ---- SCALE CHANGE ----
     case 'scale:major':
@@ -3102,7 +3348,17 @@ function algoRefine(code, direction) {
     case 'scale:lydian':
     case 'scale:pentatonic':
       if (!lastCompositionPlan) return code;
+      var oldBass = lastCompositionPlan.bassPattern;
+      var oldLead = lastCompositionPlan.phrase.lead;
       applyToneToPlan(lastCompositionPlan, direction.replace('scale:', ''));
+      // Re-index notes when the chord size changes, leaving hand-written
+      // phrases and the rest of each mixer chain alone.
+      code = transformLayerBlock(code, 'bass', function(block) {
+        return block.replace(oldBass, lastCompositionPlan.bassPattern);
+      });
+      code = transformLayerBlock(code, 'lead', function(block) {
+        return block.replace(oldLead, lastCompositionPlan.phrase.lead);
+      });
       return replaceHarmonyAndIdentity(code, lastCompositionPlan);
     // ---- FILTER: resonance & highpass ----
     case 'more resonance':

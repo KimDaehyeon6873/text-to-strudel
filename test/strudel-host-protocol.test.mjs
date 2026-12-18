@@ -155,6 +155,7 @@ function makeHost({ fakeTimers = false, audio = null } = {}) {
   }
   return {
     editor,
+    window,
     unlockButton,
     initialize,
     waitForReady,
@@ -168,6 +169,52 @@ function makeHost({ fakeTimers = false, audio = null } = {}) {
     audioEvents: () => responses.filter((message) => message.type === 'event' && message.name === 'audioState').map(plain),
   };
 }
+
+test('a piano score is compiled once and starts after its distinct audio files are ready', async () => {
+  const host = makeHost({ fakeTimers: true });
+  await host.readyWithFakeTimers();
+  const calls = [];
+  let ready;
+  const loaded = new Promise(resolve => { ready = resolve; });
+  host.window.getSound = () => ({ data: { samples: {} } });
+  host.window.getSampleInfo = v => ({ url: v.note <= 61 ? 'C4' : 'Ds4' });
+  host.window.getSampleBuffer = v => { calls.push(v.note); return loaded; };
+  const pattern = { queryArc: () => [
+    { value: { s: 'piano', note: 60 } },
+    { value: { s: 'piano', note: 61 } },
+    { value: { s: 'piano', note: 63 } },
+    { value: { s: 'gm_cello', note: 40 } },
+  ] };
+  host.editor.code = 'note("c4 db4 eb4").s("piano")';
+  host.editor.repl = { state: { pattern }, start() { calls.push('start'); this.state.started = true; } };
+  host.editor.evaluate = async play => { calls.push(play); };
+  const command = { type: 'command', id: 1, command: 'evaluate', revision: 1, payload: null };
+  await host.command(command);
+  assert.deepEqual(calls, [false, 60, 63]);
+  ready();
+  await host.advance(0);
+  assert.deepEqual(calls, [false, 60, 63, 'start']);
+  await host.command({ ...command, id: 2 });
+  assert.deepEqual(calls, [false, 60, 63, 'start', true], 'live updates should not restart the transport');
+});
+
+test('a stalled piano sample cannot hold the transport or the next stop command', async () => {
+  const host = makeHost({ fakeTimers: true });
+  await host.readyWithFakeTimers();
+  const calls = [];
+  host.window.getSound = () => ({ data: { samples: {} } });
+  host.window.getSampleInfo = () => ({ url: 'C4' });
+  host.window.getSampleBuffer = () => new Promise(() => {});
+  const pattern = { queryArc: () => [{ value: { s: 'piano', note: 60 } }] };
+  host.editor.code = 'note("c4").s("piano")';
+  host.editor.repl = { state: { pattern }, start: () => calls.push('start') };
+  host.editor.stop = async () => { calls.push('stop'); };
+  await host.command({ type: 'command', id: 1, command: 'evaluate', revision: 1, payload: null });
+  await host.command({ type: 'command', id: 2, command: 'stop', revision: 2, payload: null });
+  assert.deepEqual(calls, []);
+  await host.advance(2000);
+  assert.deepEqual(calls, ['start', 'stop']);
+});
 
 test('host ignores initialization messages from outside its parent window', () => {
   const host = makeHost();

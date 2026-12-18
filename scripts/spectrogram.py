@@ -13,12 +13,14 @@ from scipy.signal import spectrogram
 parser = argparse.ArgumentParser()
 parser.add_argument('recordings', type=Path)
 parser.add_argument('--out', type=Path, default=Path('/tmp/text-to-strudel-spectrogram.png'))
+parser.add_argument('--levels-only', action='store_true', help='Write only JSON metrics for large comparisons')
 args = parser.parse_args()
 files = sorted(args.recordings.glob('*.wav'))
 if not files:
     raise SystemExit('No WAV recordings found')
 
-fig, axes = plt.subplots(len(files), 2, figsize=(14, 3.2 * len(files)), squeeze=False, layout='constrained')
+if not args.levels_only:
+    fig, axes = plt.subplots(len(files), 2, figsize=(14, 3.2 * len(files)), squeeze=False, layout='constrained')
 metrics = []
 for row, file in enumerate(files):
     rate, signal = wavfile.read(file)
@@ -31,6 +33,35 @@ for row, file in enumerate(files):
     rms = float(np.sqrt(np.mean(signal ** 2)))
     if rms < 1e-6:
         raise ValueError(f'{file}: silent recording')
+    metrics.append({
+        'recording': file.stem, 'durationSeconds': round(len(signal)/rate, 2),
+        'peakDbFS': round(float(20*np.log10(peak)), 2), 'rmsDbFS': round(float(20*np.log10(rms)), 2),
+        'samplesAboveFullScale': int(np.sum(np.abs(signal) > 1)),
+        'maxAbsoluteDC': round(float(np.max(np.abs(np.mean(signal, axis=0)))), 6),
+    })
+    # Count complete, non-overlapping 100 ms windows below -65 dBFS.
+    # Average channel powers, so out-of-phase stereo still counts as sound.
+    window = rate // 10
+    frames = signal[:len(signal) // window * window].reshape(-1, window, signal.shape[1])
+    power = np.mean(frames**2, axis=(1, 2))
+    audible = np.flatnonzero(power >= 10**(-6.5))
+    metrics[-1]['firstAudibleSeconds'] = round(float(audible[0]) * window / rate, 2) if len(audible) else None
+    metrics[-1]['quietSeconds'] = round((len(power) - len(audible)) * window / rate, 2)
+    score = file.with_suffix('.json')
+    if score.exists():
+        plan = json.loads(score.read_text())
+        # Recordings start just before scheduling. Use the same nominal
+        # bar windows for both versions, including any missing intro notes.
+        if 'bars' in plan and 'tempo' in plan:
+            bar = rate * 240 / plan['tempo']
+            levels = []
+            for i in range(plan['bars']):
+                chunk = signal[round(i*bar):round((i+1)*bar)]
+                levels.append(round(float(10*np.log10(max(np.mean(chunk**2), 1e-12))), 1))
+            metrics[-1]['barRmsDbFS'] = levels
+            metrics[-1]['missingInstruments'] = plan.get('missing', [])
+    if args.levels_only:
+        continue
     powers = []
     for channel in signal.T:
         freq, time, power = spectrogram(channel, rate, nperseg=2048, noverlap=1536, scaling='spectrum')
@@ -47,14 +78,9 @@ for row, file in enumerate(files):
     axes[row, 1].plot(np.arange(len(envelope)) * block / rate, envelope, color='#176b72', lw=.8)
     axes[row, 1].axhline(1, color='#a13b38', ls='--', lw=1, label='0 dBFS')
     axes[row, 1].set(xlabel='Time (s)', ylabel='Peak amplitude', ylim=(0, max(1.05, peak * 1.05)), title=f'Peak {20*np.log10(peak):.1f} dBFS · RMS {20*np.log10(rms):.1f} dBFS')
-    metrics.append({
-        'recording': file.stem, 'durationSeconds': round(len(signal)/rate, 2),
-        'peakDbFS': round(float(20*np.log10(peak)), 2), 'rmsDbFS': round(float(20*np.log10(rms)), 2),
-        'samplesAboveFullScale': int(np.sum(np.abs(signal) > 1)),
-        'maxAbsoluteDC': round(float(np.max(np.abs(np.mean(signal, axis=0)))), 6),
-    })
-fig.suptitle('Text-to-Strudel · real Web Audio capture, before destination clipping\nOne complete form per take; spectral checks do not score musical taste.', fontsize=14)
 args.out.parent.mkdir(parents=True, exist_ok=True)
-fig.savefig(args.out, dpi=150)
+if not args.levels_only:
+    fig.suptitle('Text-to-Strudel · real Web Audio capture, before destination clipping\nOne complete form per take; spectral checks do not score musical taste.', fontsize=14)
+    fig.savefig(args.out, dpi=150)
 args.out.with_suffix('.json').write_text(json.dumps(metrics, indent=2) + '\n')
 print(json.dumps(metrics, indent=2))

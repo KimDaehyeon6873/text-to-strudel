@@ -33,6 +33,12 @@ test('renderCompositionPlan is deterministic for an identical plan', () => {
   assert.equal(api.renderCompositionPlan(plan), api.renderCompositionPlan(plan));
 });
 
+test('the reference piano and strings piece retains its exact score', () => {
+  const score = api.renderCompositionPlan(api.createCompositionPlan('고요한 호수 위로 달이 떠오른다', 'classical', zero));
+  const expected = readFileSync(new URL('./fixtures/classical-composition.strudel', import.meta.url), 'utf8');
+  assert.equal(score, expected.trimEnd());
+});
+
 test('jazz composition matches the reviewed phrase and groove snapshot', () => {
   const expected = readFileSync(new URL('./fixtures/jazz-composition.strudel', import.meta.url), 'utf8').trimEnd();
   assert.equal(api.renderCompositionPlan(api.createCompositionPlan(corpus[1], 'jazz', zero)), expected);
@@ -57,7 +63,7 @@ test('every base genre and corpus item declares exactly one shared harmony', () 
       const code = api.renderCompositionPlan(plan);
       assert.equal((code.match(/^const harmony =/gm) || []).length, 1, `${genre}/${prompt}`);
       assert.ok(
-        code.includes(`const harmony = chord("<${plan.harmony.symbols.join(' ')}>").dict("ireal")`),
+        code.includes(`const harmony = chord("<${plan.harmony.symbols.join(' ')}>").dict(shapes)`),
         `${genre}/${prompt}: rendered harmony must match the plan`,
       );
     }
@@ -78,8 +84,9 @@ test('normal forms are 16 cycles and blues forms preserve 12-bar phrases in 24 c
 });
 
 test('every arrangement mask duration equals its form length', () => {
-  for (const forms of [api.FORMS_16, api.FORMS_AMBIENT, api.FORMS_BLUES]) {
-    for (const form of forms) {
+  for (const genre of genres) {
+    for (const text of corpus) {
+      const { form } = api.createCompositionPlan(text, genre, zero);
       for (const [role, mask] of Object.entries(form.masks)) {
         assert.equal(maskDuration(mask), form.length, `${form.name}/${role}: ${mask}`);
       }
@@ -106,19 +113,10 @@ test('tonal layers derive notes from the shared harmony without legacy scale-deg
   }
 });
 
-test('base genres keep their parts in genre-appropriate registers', () => {
-  const expected = {
-    edm: { harmony: 4, bass: 1, lead: 4, accent: 5 },
-    jazz: { harmony: 3, bass: 2, lead: 4, accent: 5 },
-    classical: { harmony: 3, bass: 2, lead: 4, accent: 5 },
-    blues: { harmony: 3, bass: 2, lead: 3, accent: 4 },
-    ambient: { harmony: 3, bass: 2, lead: 4, accent: 5 },
-    lofi: { harmony: 3, bass: 2, lead: 4, accent: 5 },
-    world: { harmony: 3, bass: 2, lead: 4, accent: 5 },
-  };
+test('use octave anchors above the desired pitches for below-mode voicing', () => {
   for (const genre of genres) {
     const plan = api.createCompositionPlan(corpus[0], genre, zero);
-    assert.deepEqual(plain(plan.registers), expected[genre], genre);
+    assert.deepEqual(plain(plan.registers), {harmony: 4, bass: 2, lead: 5, accent: 5}, genre);
   }
 });
 

@@ -1,6 +1,6 @@
 # Musicality A/B Listening Checklist
 
-Compare **A = `main` baseline** with **B = current candidate** at matched playback volume. Generate each item twice: the original take, then **New take**. Also try **melody**, **groove**, and **arrangement** variation once each.
+Use the [recording commands](music-qa/README.md) to compare **A** (commit `68dcdc0`) and **D** (working tree). Match integrated loudness with one constant gain per recording. Play the first take, then **New take**. Also try **melody**, **groove**, and **arrangement** variation once each.
 
 ## Fixed corpus
 
@@ -23,9 +23,9 @@ Compare **A = `main` baseline** with **B = current candidate** at matched playba
 - **Clutter control** — parts leave space; no frequency or rhythmic pile-up. *(5 = cleanest.)*
 - **Control predictability** — each variation/mixer button changes only the promised dimension and remains musical.
 
-Record A/B scores before discussing preference. Prefer B only when it improves the total without reducing control predictability by more than one point.
+Listen to the complete take first. Then revisit the opening, middle and ending at matched loudness. Record which version you prefer and where the music loses your attention.
 
-## Current candidate: phrase playback and groove
+## Listening cues
 
 - **Input identity:** Compare `0123456789` with `9876543210`, then add spaces and repeated groups. Check whether contour, breathing room, and returning figures reflect those changes. Also try punctuation, emoji, Hangul, and arbitrary identifiers.
 - **Variation range:** Run several focused variations. Listen for new rhythms, motifs, sounds, and section entrances while the shared key, pulse, cadence, and unaffected layers remain stable. See the [measured diversity and real-audio report](music-qa/README.md) for the test corpus, spectrograms, and limits of those measurements.
@@ -33,9 +33,11 @@ Record A/B scores before discussing preference. Prefer B only when it improves t
 - **Drum balance:** Check that kick and snare no longer double up when hats play. Each drum voice receives its own velocity before stacking, followed by a shared mixer gain.
 - **Phrase space:** Listen for the recurring opening motif, its development, and a beat of space at four-bar endings. The answer should enter during lead rests; FX tails may overlap.
 - **Genre contrast:** Compare sustained Classical/Ambient harmony with Jazz/Lo-fi syncopation and Blues backbeats. Check that swing is shared by the ensemble and that Straighten remains effective after focused variations.
-- **Stable harmony:** Jazz lead variations should preserve chord-tone pitches. Arrangement effects change dynamics or panning without reversing, transposing, or scrambling the composed phrase.
-- **Voicing coverage:** Ambient suspensions, World open fifths, and EDM diminished chords use the pinned ireal dictionary's supported spellings (`sus`, `5`, `o7`). Check that those harmonic bars produce sound rather than unexplained silence.
+- **Harmony and register** — Listen for the bass below the accompaniment with a clear lead line that can dip into the accompaniment’s register. Passing tones should resolve to chord tones at the ends of four-bar phrases.
+- **Piano touch** — Isolate the lead and arpeggio in the first eight bars of Classical. Listen for distinct hammer attacks, a softer decay and space between notes. Restore the strings and check that the melody remains audible in bar 13.
+- **Instrument coverage** — Check for audible piano in the opening bars of the Jazz and Lo-fi examples. Ensure suspended chords (`sus`), open fifths (`5`), and extended chords sound when present.
+- **Dynamics** — Follow the rhythm section dropping out at bar 9, the build in bars 11–12, the return of the hook at bar 13, and the release in bar 16. In Blues, listen for the break at bar 13 and the return at bar 17.
 
-`npm run e2e -- e2e/music-events.spec.mjs` evaluates generated code in the pinned Strudel runtime and checks actual note onsets, drum hit multiplicity, finite pitches, and lead/answer gates. Unit tests also check phrase lengths, motif returns, rest occupancy, and focused-variation preservation. These are structural checks; they do not replace the A/B listening scores above.
+`npm run e2e -- e2e/music-events.spec.mjs` checks instrument registration, actual note onsets, pitch ranges, drum hit counts and lead/answer gates in the pinned Strudel runtime. Unit tests also cover phrase lengths, motif returns, section entrances, dynamics and focused edits.
 
 Implementation references: [shared voicings and rhythm-first bass/melody examples](https://strudel.cc/understand/voicings/), [swing and note duration](https://strudel.cc/learn/time-modifiers/), [gain and velocity](https://strudel.cc/learn/effects/).

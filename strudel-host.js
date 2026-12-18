@@ -2,7 +2,11 @@
   'use strict';
 
   /**
-   * @typedef {{ state?: { evalError?: unknown, error?: unknown } }} StrudelRepl
+   * @typedef {{ queryArc: (start: number, end: number) => Array<{value: Record<string, any>}> }} ScorePattern
+   * @typedef {{
+   *   state?: { evalError?: unknown, error?: unknown, started?: boolean, pattern?: ScorePattern },
+   *   start?: () => unknown
+   * }} StrudelRepl
    * @typedef {{
    *   code?: string,
    *   repl?: StrudelRepl,
@@ -21,6 +25,7 @@
   var MAX_BOOTSTRAP_ATTEMPTS = Math.ceil(READY_TIMEOUT_MS / BOOTSTRAP_INTERVAL_MS);
   var EVAL_ERROR_DELAY_MS = 400;
   var AUDIO_UNLOCK_TIMEOUT_MS = 1500;
+  var SAMPLE_WAIT_MS = 1800;
   // Output devices (Bluetooth in particular) can take a while to start, and the
   // context stays "suspended" until they do. Only after this grace period is a
   // still-suspended context reported as blocked.
@@ -101,6 +106,45 @@
 
   function wait(ms) {
     return new Promise(function (resolve) { setTimeout(resolve, ms); });
+  }
+
+  // The stereo piano is sampled across the keyboard. Loading any one pitch
+  // doesn't prepare the next, and Strudel skips strikes that load too late.
+  async function preparePiano(pattern, cycles) {
+    var runtime = strudelGlobals;
+    if (!pattern || !runtime.getSound || !runtime.getSampleInfo || !runtime.getSampleBuffer) return;
+    var samples;
+    for (var i = 0; i < 30 && !samples; i++) {
+      samples = runtime.getSound('piano')?.data?.samples;
+      if (!samples) await wait(50);
+    }
+    if (!samples) return;
+    var keys = new Map();
+    for (var event of pattern.queryArc(0, cycles)) {
+      var value = event.value;
+      if (value?.s !== 'piano' || value.bank) continue;
+      var url = runtime.getSampleInfo(value, samples).url;
+      if (!keys.has(url)) keys.set(url, value);
+    }
+    await Promise.allSettled(Array.from(keys.values(), function (value) {
+      return runtime.getSampleBuffer(value, samples);
+    }));
+  }
+
+  async function play(api) {
+    var repl = api.repl;
+    var code = api.code || '';
+    if (!repl?.start || repl.state?.started || !/\.s\(["']piano["']\)/.test(code)) {
+      return api.evaluate(true);
+    }
+    // Compile once without starting the clock. Live edits keep their running
+    // transport, and a slow or unavailable sample host can't block playback.
+    await api.evaluate(false);
+    if (replError()) return;
+    var form = code.match(/^\/\/ form: .*\((16|24) cycles\)$/m);
+    var loading = preparePiano(repl.state?.pattern, form ? Number(form[1]) : 2);
+    await Promise.race([loading.catch(function () {}), wait(SAMPLE_WAIT_MS)]);
+    await repl.start();
   }
 
   // Strudel only initializes audio (AudioWorklet effects, polyphony) on a
@@ -238,7 +282,7 @@
     lastEvaluateRevision = message.revision;
     await unlockAudio();
     watchAudioState();
-    await api.evaluate(true);
+    await play(api);
     setTimeout(function () {
       var error = replError();
       if (error) send({ type: 'event', name: 'evalError', revision: message.revision, detail: { message: error } });
