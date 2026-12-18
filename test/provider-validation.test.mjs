@@ -8,6 +8,12 @@ function successFetch(payload) {
 
 const generated = '```js\n$: s("bd sd")\n```';
 
+test('unregistered acoustic piano names resolve to the sampled piano and electric keyboards stay electric', () => {
+  const ctx = loadFullApp();
+  assert.equal(ctx.normalize('s("gm_acoustic_grand_piano gm_bright_acoustic_piano gm_electric_piano_1 gm_piano:3")'),
+    's("piano piano gm_epiano1 gm_piano:3")');
+});
+
 test('Claude success response passes through validateAndFix without a ReferenceError', async () => {
   const ctx = loadFullApp({ fetchImpl: successFetch({ content: [{ text: generated }] }) });
   const result = await ctx.generateWithClaude('rain', 'jazz', 'test-key');
